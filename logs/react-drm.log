@@ -1,0 +1,15 @@
+Nov 17 11:25:58 ubuntu node[55920]: }
+Nov 17 11:25:58 ubuntu node[55920]: [11:25:58] ● INFO  display      DRM display ready: 2008×60 on /dev/dri/card0
+Nov 17 11:25:58 ubuntu node[55920]: [react-drm] lid is open
+Nov 17 11:25:58 ubuntu node[55920]: [11:25:58] ● INFO  watchLid     monitoring /dev/input/event0
+Nov 17 11:25:58 ubuntu node[55920]: [11:25:58] ● INFO  watchPointer monitoring /dev/input/event18, /dev/input/event4
+Nov 17 11:25:58 ubuntu node[55920]: [11:25:58] ● INFO  renderer     touch device ready
+Nov 17 11:25:58 ubuntu node[55920]: [11:25:58] ● INFO  custom-layer-bridge custom-layer bridge listening at /run/user/1000/react-drm-custom-layer.sock
+Nov 17 11:25:59 ubuntu node[55920]: [11:25:59] ● INFO  suspend      logind sleep watcher active (delay inhibitor held)
+Nov 17 11:25:59 ubuntu node[55920]: [11:25:59] ● INFO  watchPointer monitoring /dev/input/event18, /dev/input/event4, /dev/input/event21
+Nov 17 11:26:01 ubuntu node[55920]: [11:26:01] ● WARN  activeWindow no active-window backend available
+Nov 17 11:44:41 ubuntu node[55920]: [11:44:41] ● WARN  activeWindow no active-window backend available
+Nov 17 11:47:40 ubuntu systemd[4445]: Stopping react-drm.service - react-drm touch bar UI...
+Nov 17 11:47:40 ubuntu systemd-inhibit[55976]: /bin/sh terminated by signal INT.
+Nov 17 11:47:41 ubuntu systemd[4445]: Stopped react-drm.service - react-drm touch bar UI.
+Nov 17 11:47:41 ubuntu systemd[4445]: react-drm.service: Consumed 1min 1.163s CPU time over 21min 42.688s wall clock time, 182.5M memory peak.

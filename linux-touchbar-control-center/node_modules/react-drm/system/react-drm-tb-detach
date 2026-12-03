@@ -1,0 +1,23 @@
+#!/bin/sh
+# Release the T2 Touch Bar Display (05ac:8302) back to its firmware fn strip.
+# No root needed: 99-react-drm.rules makes bConfigurationValue group-writable.
+# T1 (05ac:8600) deliberately stays in config 2: its apple_dfr_cfgsel driver
+# owns enumeration and a late config switch is unreliable. The last react-drm
+# frame therefore remains visible after logout rather than risking a dark bar.
+set -eu
+for dev in /sys/bus/usb/devices/*; do
+    [ -r "$dev/idVendor" ] && [ -r "$dev/idProduct" ] || continue
+    [ "$(cat "$dev/idVendor")" = "05ac" ] || continue
+    case "$(cat "$dev/idProduct")" in
+        8600) continue ;;
+        8302) ;;
+        *) continue ;;
+    esac
+    for try in 1 2 3 4 5 6 7 8 9 10; do
+        [ "$(cat "$dev/bConfigurationValue" 2>/dev/null)" = "1" ] && break
+        { echo 0 > "$dev/bConfigurationValue" &&
+          echo 1 > "$dev/bConfigurationValue"; } && break
+        sleep 5
+    done
+    [ "$(cat "$dev/bConfigurationValue")" = "1" ]
+done

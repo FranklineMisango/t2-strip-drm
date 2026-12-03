@@ -1,0 +1,16 @@
+export declare const FONT: string;
+export declare const PILL_BG = "rgba(255, 255, 255, 0.055)";
+export declare const PILL_PRESSED = "rgba(255, 255, 255, 0.11)";
+export declare const PILL_BORDER = "rgba(255, 255, 255,0.4)";
+export declare const PILL_BORDER_PRESSED = "rgba(255, 255, 255, 0.20)";
+export declare const PILL_TEXT = "#eceff4";
+export declare const PILL_TEXT_DIM = "rgba(236, 239, 244, 0.55)";
+export declare const PILL_RADIUS = 10;
+export declare const STRIP_BG = "rgba(15, 19, 27, 0.82)";
+export declare const STRIP_BORDER = "rgba(255, 255, 255, 0.08)";
+export declare const ACCENT = "#5b8def";
+export declare const ACCENT_SOFT = "rgba(91, 141, 239, 0.26)";
+export declare const ACCENT_NONE = "rgba(91, 141, 239, 0)";
+export declare const LETTER_DIM = "#5d6a80";
+export declare const LETTER_SOFT = "#8ea0b7";
+export declare const LETTER_ACTIVE = "#ffffff";
