@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Runtime logs & local env
+logs/
+*.log
+.env
+
+# Generated system files
+system/99-react-drm.rules
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Editor / OS / backup files
+*.bak
+.DS_Store
