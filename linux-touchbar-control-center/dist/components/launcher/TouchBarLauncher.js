@@ -360,11 +360,9 @@ function TouchBarLauncher({ width, height, offsetX }) {
             if (idx === CLOSE) {
                 setMode('apps');
             }
-            else if (idx >= 0 && filtered_) {
-                (0, launch_1.launch)(filtered[idx].command, filtered[idx].args);
-            }
             else if (idx >= 0) {
-                (0, launch_1.launch)(APPS[idx].command, APPS[idx].args);
+                const app = filtered_ ? filtered[idx] : APPS[idx];
+                (0, launch_1.focusOrLaunch)(app.command, app.args, app.id.replace(/\.desktop$/, ''), app.id);
             }
         }
         else if (t.axis === 'h' && !filtered_) {

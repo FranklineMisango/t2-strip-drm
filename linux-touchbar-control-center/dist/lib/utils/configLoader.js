@@ -10,7 +10,7 @@
  * is rethrown rather than silently falling back, so broken edits fail loudly.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.THEME = exports.CUSTOM_LAYER = exports.FN_KEYS = exports.FN_LAYER = exports.DOCK = exports.vscodeKeysFor = exports.VSCODE_KEY_OVERRIDES = exports.DEFAULT_VSCODE_KEYS = exports.browserKeysFor = exports.BROWSER_KEY_OVERRIDES = exports.DEFAULT_BROWSER_KEYS = exports.CAVA = exports.SYSTEMBAR = exports.KONSOLE = exports.DOLPHIN = exports.SCREENSHOT = exports.ACTIVE_WINDOW = exports.LAYER_TRANSITION = exports.SLEEP = exports.ESC_KEY = exports.DISPLAY = void 0;
+exports.AMBIENT_STRIP = exports.THEME = exports.CUSTOM_LAYER = exports.FN_KEYS = exports.FN_LAYER = exports.DOCK = exports.vscodeKeysFor = exports.VSCODE_KEY_OVERRIDES = exports.DEFAULT_VSCODE_KEYS = exports.browserKeysFor = exports.BROWSER_KEY_OVERRIDES = exports.DEFAULT_BROWSER_KEYS = exports.CAVA = exports.SYSTEMBAR = exports.KONSOLE = exports.DOLPHIN = exports.SCREENSHOT = exports.ACTIVE_WINDOW = exports.LAYER_TRANSITION = exports.SLEEP = exports.ESC_KEY = exports.DISPLAY = void 0;
 const react_drm_1 = require("react-drm");
 // require() is `any`; typing it as the blueprint module keeps `keyof typeof
 // blueprint` (used by cfg below) resolved to real config keys instead of the
@@ -54,6 +54,7 @@ exports.FN_LAYER = cfg('FN_LAYER');
 exports.FN_KEYS = cfg('FN_KEYS');
 exports.CUSTOM_LAYER = cfg('CUSTOM_LAYER');
 exports.THEME = cfg('THEME');
+exports.AMBIENT_STRIP = cfg('AMBIENT_STRIP');
 // Must run before any appIconSource() call anywhere in the app (dock.tsx's
 // module-level ICON_SRC included) — setIconTheme() also clears the lookup
 // cache, so even a call this early is safe regardless of what else has

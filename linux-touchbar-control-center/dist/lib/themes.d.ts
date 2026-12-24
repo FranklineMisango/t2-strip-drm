@@ -21,5 +21,13 @@ export declare const nord: ThemeColours;
 export declare const dracula: ThemeColours;
 /** Ubuntu theme — magenta/purple primary with orange accents, matching Yaru/Ubuntu branding. */
 export declare const ubuntu: ThemeColours;
+/** Ultra-modern OLED Obsidian palette — true-black canvas with floating dark-glass pills. */
+export declare const obsidian: ThemeColours;
+/** Deep cosmic Midnight OLED palette — indigo-tinted glass with cyan & violet accents. */
+export declare const midnight: ThemeColours;
+/** Aurora OLED palette — sleek slate glass with emerald & teal highlights. */
+export declare const aurora: ThemeColours;
+/** Warm Sunset OLED palette — deep plum-obsidian with amber & coral highlights. */
+export declare const sunset: ThemeColours;
 /** All named palettes, keyed by theme name. */
 export declare const THEMES: Record<string, ThemeColours>;

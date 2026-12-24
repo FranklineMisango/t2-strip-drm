@@ -102,6 +102,18 @@ export declare const CUSTOM_LAYER: {
 };
 export declare const THEME: {
     readonly fontFamily: string;
-    readonly theme: "macos" | "adwaitadark" | "darkhighcontrast";
+    readonly theme: "obsidian" | "midnight" | "aurora" | "sunset" | "macos" | "adwaitadark" | "darkhighcontrast" | "light" | "nord" | "dracula" | "ubuntu";
 };
-export type { BrowserKeymap, VsCodeKeymap, DockApp, FnKeyExtra } from '../../config.blueprint';
+export declare const AMBIENT_STRIP: {
+    tickers: import("../../config.blueprint").TickerItemConfig[];
+    finnhubApiKey: string;
+    marqueePxPerSec: number;
+    calendarIcsUrl: string;
+    alexa: {
+        enabled: boolean;
+        voiceMonkeyToken: string;
+        voiceMonkeyDevice: string;
+        webhookUrl: string;
+    };
+};
+export type { BrowserKeymap, VsCodeKeymap, DockApp, FnKeyExtra, TickerItemConfig } from '../../config.blueprint';

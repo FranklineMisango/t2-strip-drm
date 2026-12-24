@@ -9,8 +9,8 @@ export declare const DISPLAY: {
     readonly offSecs: 600;
     readonly pixelShiftSecs: 0;
     readonly activeBrightness: 2;
-    readonly flushFps: 30;
-    readonly partialFlush: true;
+    readonly flushFps: 24;
+    readonly partialFlush: false;
 };
 export declare const ESC_KEY: {
     minWidth: number;
@@ -29,7 +29,7 @@ export declare const LAYER_TRANSITION: {
 export declare const THEME: {
     readonly fontFamily: string;
     /** Active colour theme — must match a palette name in lib/themes.ts. */
-    readonly theme: "macos" | "adwaitadark" | "darkhighcontrast" | "light" | "nord" | "dracula" | "ubuntu";
+    readonly theme: "obsidian" | "midnight" | "aurora" | "sunset" | "macos" | "adwaitadark" | "darkhighcontrast" | "light" | "nord" | "dracula" | "ubuntu";
 };
 export declare const ACTIVE_WINDOW: {
     backend: "auto" | "hyprland" | "niri" | "gnome" | "plasma" | "xorg";
@@ -162,5 +162,27 @@ export declare const CUSTOM_LAYER: {
         mode: "hold" | "toggle" | "double-tap";
         longMs: number;
         doubleMs: number;
+    };
+};
+export declare const AMBIENT_STRIP: {
+    tickers: ({
+        label: string;
+        kind: "crypto";
+        symbol: string;
+        tradingViewSymbol: string;
+    } | {
+        label: string;
+        kind: "stock";
+        symbol: string;
+        tradingViewSymbol: string;
+    })[];
+    finnhubApiKey: string;
+    marqueePxPerSec: number;
+    calendarIcsUrl: string;
+    alexa: {
+        enabled: boolean;
+        voiceMonkeyToken: string;
+        voiceMonkeyDevice: string;
+        webhookUrl: string;
     };
 };

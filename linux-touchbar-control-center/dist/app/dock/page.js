@@ -81,12 +81,20 @@ function DockIcon({ entry, running, slot, iconSize, lift, indicator, indicatorBo
     const pillW = pressed ? indicator.size + 12 : indicator.size;
     const pillColor = pressed ? 'rgba(125, 211, 252, 0.9)' : 'rgba(125, 211, 252, 0)';
     return (react_1.default.createElement(react_drm_1.Box, { style: { width: slot, alignItems: 'center', justifyContent: 'center' } },
-        react_1.default.createElement(react_drm_1.motion.Button, { width: slot, height: slot, style: { flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 14, overflow: 'hidden' }, onActiveChange: setPressed, onClick: () => (0, launch_1.focusOrLaunch)(entry.command, entry.args, entry.matchClass) },
+        react_1.default.createElement(react_drm_1.motion.Button, { width: slot, height: slot, style: { flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 14, overflow: 'hidden' }, onActiveChange: setPressed, onClick: () => (0, launch_1.focusOrLaunch)(entry.command, entry.args, entry.matchClass, entry.id) },
             running && (react_1.default.createElement(react_drm_1.motion.Box, { style: { position: 'absolute' }, initial: { height: Math.round(0.7 * slot), top: Math.round((slot - 0.7 * slot) / 2), borderRadius: Math.round(0.7 * slot / 2) }, animate: { height: Math.round(0.95 * slot), top: Math.round((slot - 0.95 * slot) / 2), borderRadius: Math.round(0.95 * slot / 2) }, transition: PULSE })),
             react_1.default.createElement(react_drm_1.motion.Box, { style: { position: 'absolute' }, animate: { height: glowSize, top: Math.round((slot - glowSize) / 2), borderRadius: Math.round(glowSize / 2) }, transition: BOUNCE }),
             react_1.default.createElement(react_drm_1.motion.Box, { style: { position: 'relative', width: iconSize, height: iconSize, alignItems: 'center', justifyContent: 'center' }, animate: { top: pressed ? -lift : 0 }, transition: BOUNCE }, entry.iconSrc
                 ? react_1.default.createElement(react_drm_1.Svg, { src: entry.iconSrc, width: iconSize, height: iconSize, style: { width: iconSize, height: iconSize } })
-                : null),
+                : (react_1.default.createElement(react_drm_1.Box, { style: {
+                        width: iconSize,
+                        height: iconSize,
+                        borderRadius: Math.round(iconSize / 2),
+                        backgroundColor: '#334155',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    } },
+                    react_1.default.createElement(react_drm_1.Text, { style: { color: '#e2e8f0', fontSize: Math.round(iconSize * 0.5), fontFamily: 'IosevkaTerm Nerd Font' } }, (entry.name || entry.id).trim().charAt(0).toUpperCase())))),
             running ? (react_1.default.createElement(react_drm_1.motion.Box, { style: { position: 'absolute', bottom: indicatorBottom, borderRadius: indicator.size / 2 }, initial: { width: pillW, height: indicator.size, left: Math.round((slot - pillW) / 2), color: 'rgba(125, 211, 252, 0.55)' }, animate: { width: pillW, height: indicator.size, left: Math.round((slot - pillW) / 2), color: 'rgba(125, 211, 252, 1)' }, transition: PULSE })) : (react_1.default.createElement(react_drm_1.motion.Box, { style: { position: 'absolute', bottom: indicatorBottom, height: indicator.size, borderRadius: indicator.size / 2 }, animate: { width: pillW, left: Math.round((slot - pillW) / 2), color: pillColor }, transition: BOUNCE })))));
 }
 exports.layerConfig = {

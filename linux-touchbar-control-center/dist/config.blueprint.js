@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CUSTOM_LAYER = exports.FN_KEYS = exports.FN_LAYER = exports.DOCK = exports.VSCODE_KEY_OVERRIDES = exports.DEFAULT_VSCODE_KEYS = exports.BROWSER_KEY_OVERRIDES = exports.DEFAULT_BROWSER_KEYS = exports.CAVA = exports.SYSTEMBAR = exports.KONSOLE = exports.DOLPHIN = exports.SCREENSHOT = exports.ACTIVE_WINDOW = exports.THEME = exports.LAYER_TRANSITION = exports.SLEEP = exports.ESC_KEY = exports.DISPLAY = void 0;
+exports.AMBIENT_STRIP = exports.CUSTOM_LAYER = exports.FN_KEYS = exports.FN_LAYER = exports.DOCK = exports.VSCODE_KEY_OVERRIDES = exports.DEFAULT_VSCODE_KEYS = exports.BROWSER_KEY_OVERRIDES = exports.DEFAULT_BROWSER_KEYS = exports.CAVA = exports.SYSTEMBAR = exports.KONSOLE = exports.DOLPHIN = exports.SCREENSHOT = exports.ACTIVE_WINDOW = exports.THEME = exports.LAYER_TRANSITION = exports.SLEEP = exports.ESC_KEY = exports.DISPLAY = void 0;
 exports.browserKeysFor = browserKeysFor;
 exports.vscodeKeysFor = vscodeKeysFor;
 const node_child_process_1 = require("node:child_process");
@@ -58,7 +58,7 @@ exports.LAYER_TRANSITION = {
 exports.THEME = {
     fontFamily: 'IosevkaTerm Nerd Font',
     /** Active colour theme — must match a palette name in lib/themes.ts. */
-    theme: 'macos',
+    theme: 'obsidian',
 };
 // ─── Active window tracking ─────────────────────────────────────────────────
 exports.ACTIVE_WINDOW = {
@@ -247,5 +247,34 @@ exports.CUSTOM_LAYER = {
         mode: 'double-tap',
         longMs: 500,
         doubleMs: 350,
+    },
+};
+exports.AMBIENT_STRIP = {
+    /** Right-to-left scrolling market ticker strip. */
+    tickers: [
+        { label: 'BTC', kind: 'crypto', symbol: 'btcusdt', tradingViewSymbol: 'BINANCE:BTCUSDT' },
+        { label: 'ETH', kind: 'crypto', symbol: 'ethusdt', tradingViewSymbol: 'BINANCE:ETHUSDT' },
+        { label: 'SOL', kind: 'crypto', symbol: 'solusdt', tradingViewSymbol: 'BINANCE:SOLUSDT' },
+        { label: 'NVDA', kind: 'stock', symbol: 'NVDA', tradingViewSymbol: 'NASDAQ:NVDA' },
+        { label: 'AAPL', kind: 'stock', symbol: 'AAPL', tradingViewSymbol: 'NASDAQ:AAPL' },
+        { label: 'TSLA', kind: 'stock', symbol: 'TSLA', tradingViewSymbol: 'NASDAQ:TSLA' },
+        { label: 'SPY', kind: 'stock', symbol: 'SPY', tradingViewSymbol: 'AMEX:SPY' },
+    ],
+    /** Optional free Finnhub API key (finnhub.io) for real-time US stock quotes; falls back to Yahoo Finance when empty. */
+    finnhubApiKey: '',
+    /** Marquee scroll speed in pixels per second (0 disables auto-scroll). */
+    marqueePxPerSec: 115,
+    /** Optional Google Calendar / iCloud secret .ics URL for next-event countdown. */
+    calendarIcsUrl: '',
+    /** Optional 1-tap Alexa button (Voice Monkey API v3 or Home Assistant webhook). */
+    alexa: {
+        /** Show the Alexa ring button on the ambient strip. */
+        enabled: true,
+        /** Voice Monkey API token (https://voicemonkey.io). Leave empty if using webhookUrl. */
+        voiceMonkeyToken: '',
+        /** Voice Monkey device/routine name. */
+        voiceMonkeyDevice: '',
+        /** Or any custom webhook URL (e.g. Home Assistant http://homeassistant.local:8123/api/webhook/...). */
+        webhookUrl: '',
     },
 };

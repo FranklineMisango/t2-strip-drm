@@ -50,7 +50,7 @@ INCS_Debug := \
 	-I/home/misango/.cache/node-gyp/22.22.1/deps/uv/include \
 	-I/home/misango/.cache/node-gyp/22.22.1/deps/zlib \
 	-I/home/misango/.cache/node-gyp/22.22.1/deps/v8/include \
-	-I/home/misango/codechest/react-drm-for-touchbar/node_modules/node-addon-api \
+	-I/home/misango/codechest/T2-strip-drm-customized/node_modules/node-addon-api \
 	-I/usr/include/libdrm \
 	-I/usr/include/cairo \
 	-I/usr/include/freetype2 \
@@ -115,7 +115,7 @@ INCS_Release := \
 	-I/home/misango/.cache/node-gyp/22.22.1/deps/uv/include \
 	-I/home/misango/.cache/node-gyp/22.22.1/deps/zlib \
 	-I/home/misango/.cache/node-gyp/22.22.1/deps/v8/include \
-	-I/home/misango/codechest/react-drm-for-touchbar/node_modules/node-addon-api \
+	-I/home/misango/codechest/T2-strip-drm-customized/node_modules/node-addon-api \
 	-I/usr/include/libdrm \
 	-I/usr/include/cairo \
 	-I/usr/include/freetype2 \

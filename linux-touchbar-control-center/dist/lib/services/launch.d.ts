@@ -12,8 +12,10 @@ export declare function launch(command: string, args?: string[]): void;
 /** Same as {@link launch}, shaped for the dock's config-driven app entries. */
 export declare function launchApp(app: DockApp): void;
 /**
- * Focus an existing window matching `wmClass` if one is running, otherwise
- * launch the app. Tries `wmctrl -a` first, then `xdotool`, then falls back to
- * a plain launch. Returns true if an existing window was focused.
+ * Focus an existing window matching `desktopId` / `wmClass` if one is running,
+ * otherwise launch the app. On Wayland/GNOME tries WindowMonitorPro first, then
+ * falls back to `wmctrl` / `xdotool` (X11/XWayland), and only launches a new
+ * instance if no existing window was found. Returns true if an existing window
+ * was focused.
  */
-export declare function focusOrLaunch(command: string, args: string[], wmClass?: string): boolean;
+export declare function focusOrLaunch(command: string, args: string[], wmClass?: string, desktopId?: string): boolean;

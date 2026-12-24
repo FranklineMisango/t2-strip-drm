@@ -140,7 +140,7 @@ function readTemp() {
         for (const d of (0, fs_1.readdirSync)('/sys/class/hwmon')) {
             try {
                 const name = (0, fs_1.readFileSync)(`/sys/class/hwmon/${d}/name`, 'utf8').trim();
-                if (/coretemp|k10temp|zenpower/.test(name))
+                if (/coretemp|k10temp|zenpower|applesmc/.test(name))
                     return Math.round(parseInt((0, fs_1.readFileSync)(`/sys/class/hwmon/${d}/temp1_input`, 'utf8').trim()) / 1000);
             }
             catch { /**/ }
@@ -155,6 +155,20 @@ function readTemp() {
         }
         catch { /**/ }
     }
+    return null;
+}
+function readFanRpm() {
+    try {
+        for (const d of (0, fs_1.readdirSync)('/sys/class/hwmon')) {
+            try {
+                const rpm = parseInt((0, fs_1.readFileSync)(`/sys/class/hwmon/${d}/fan1_input`, 'utf8').trim(), 10);
+                if (Number.isFinite(rpm) && rpm >= 0)
+                    return rpm;
+            }
+            catch { /**/ }
+        }
+    }
+    catch { /**/ }
     return null;
 }
 // The active adapter is the one holding the default route (lowest metric) — NOT the one
@@ -258,28 +272,63 @@ function pushHist(hist, v) {
     return [...hist.slice(1), v];
 }
 // ── Modules ───────────────────────────────────────────────────────────────────
-// Clean, uniform stat tile: colored icon + value. Left-aligned + fixed width so
-// CPU/MEM/TEMP line up into matching columns. The icon stands in for the label.
-function StatTile({ icon: Icon, value, color }) {
+// Modern Apple-Watch-style radial ring gauge for CPU / RAM percentages.
+function RadialGaugeTile({ label, pct, color }) {
+    const r = 15;
+    const circ = 2 * Math.PI * r;
+    const clamped = Math.max(0, Math.min(100, pct));
+    const dash = ((clamped / 100) * circ).toFixed(1);
     return (react_1.default.createElement(react_drm_1.Box, { style: {
-            flexDirection: 'row', alignItems: 'center', gap: 2,
-            paddingHorizontal: 20, alignSelf: 'stretch', width: 150,
+            flexDirection: 'row',
+            alignItems: 'center',
             justifyContent: 'center',
+            gap: 8,
+            paddingHorizontal: 12,
+            height: 48,
+            width: 126,
+            backgroundColor: theme_1.SELECTED_THEME.surface,
+            borderColor: theme_1.SELECTED_THEME.border,
+            borderWidth: 1,
+            borderRadius: 12,
         } },
-        react_1.default.createElement(Icon, { style: { width: 26, height: 26 }, fill: color, stroke: "none" }),
-        react_1.default.createElement(react_drm_1.Text, { style: { color, fontSize: 22 } }, value)));
+        react_1.default.createElement("svg", { width: 36, height: 36, viewBox: "0 0 36 36" },
+            react_1.default.createElement("circle", { cx: 18, cy: 18, r: r, fill: "none", stroke: theme_1.SELECTED_THEME.divider, strokeWidth: 3.2 }),
+            react_1.default.createElement("circle", { cx: 18, cy: 18, r: r, fill: "none", stroke: color, strokeWidth: 3.2, strokeDasharray: `${dash} ${circ.toFixed(1)}`, strokeLinecap: "round", transform: "rotate(-90 18 18)" }),
+            react_1.default.createElement("text", { x: 18, y: 21, textAnchor: "middle", fontSize: 9.5, fontWeight: "700", fill: theme_1.SELECTED_THEME.textPrimary }, `${clamped}`)),
+        react_1.default.createElement(react_drm_1.Box, { style: { flexDirection: 'column', justifyContent: 'center', gap: 1 } },
+            react_1.default.createElement(react_drm_1.Text, { style: { color: theme_1.SELECTED_THEME.textSecondary, fontSize: 10, fontWeight: '700' } }, label),
+            react_1.default.createElement(react_drm_1.Text, { style: { color, fontSize: 15, fontWeight: '800' } }, `${clamped}%`))));
 }
 function CpuMod({ cores }) {
     const avg = Math.round(cores.reduce((s, v) => s + v, 0) / cores.length);
-    return react_1.default.createElement(StatTile, { icon: md_1.MdDeveloperBoard, value: `${avg}%`, color: loadColor(avg) });
+    return react_1.default.createElement(RadialGaugeTile, { label: "CPU", pct: avg, color: loadColor(avg) });
 }
 function MemMod({ used, total }) {
     const pctN = total > 0 ? Math.round((used / total) * 100) : 0;
-    return react_1.default.createElement(StatTile, { icon: md_1.MdMemory, value: `${pctN}%`, color: loadColor(pctN) });
+    return react_1.default.createElement(RadialGaugeTile, { label: "RAM", pct: pctN, color: loadColor(pctN) });
 }
-function TempMod({ temp }) {
+function TempMod({ temp, fanRpm }) {
     const color = temp !== null ? tempColor(temp) : theme_1.SELECTED_THEME.textDisabled;
-    return react_1.default.createElement(StatTile, { icon: md_1.MdThermostat, value: temp !== null ? `${temp}°C` : 'N/A', color: color });
+    const barPct = temp !== null ? Math.max(0.08, Math.min(1, (temp - 25) / 75)) : 0;
+    return (react_1.default.createElement(react_drm_1.Box, { style: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 7,
+            paddingHorizontal: 12,
+            height: 48,
+            width: 142,
+            backgroundColor: theme_1.SELECTED_THEME.surface,
+            borderColor: theme_1.SELECTED_THEME.border,
+            borderWidth: 1,
+            borderRadius: 12,
+        } },
+        react_1.default.createElement(md_1.MdThermostat, { style: { width: 22, height: 22 }, fill: color, stroke: "none" }),
+        react_1.default.createElement(react_drm_1.Box, { style: { flexDirection: 'column', justifyContent: 'center', gap: 2 } },
+            react_1.default.createElement(react_drm_1.Text, { style: { color, fontSize: 15, fontWeight: '800' } }, temp !== null ? `${temp}°C` : 'N/A'),
+            react_1.default.createElement(react_drm_1.Box, { style: { width: 64, height: 4, borderRadius: 2, backgroundColor: theme_1.SELECTED_THEME.divider, overflow: 'hidden' } },
+                react_1.default.createElement(react_drm_1.Box, { style: { width: Math.round(64 * barPct), height: 4, borderRadius: 2, backgroundColor: color } })),
+            fanRpm !== null && (react_1.default.createElement(react_drm_1.Text, { style: { color: theme_1.SELECTED_THEME.textSecondary, fontSize: 9, fontWeight: '600' } }, `${fanRpm} RPM`)))));
 }
 function NetMod({ rx, tx, iface, rxHist, txHist }) {
     const rxValue = NET_WIDTH_TEST ? NET_TEST_RX_BPS : rx;
@@ -305,25 +354,31 @@ function NetMod({ rx, tx, iface, rxHist, txHist }) {
             flexDirection: 'row',
             alignItems: 'center',
             gap: 8,
-            paddingHorizontal: 20,
-            alignSelf: 'stretch',
-            width: 266,
+            paddingHorizontal: 12,
+            height: 48,
+            width: 256,
+            backgroundColor: theme_1.SELECTED_THEME.surface,
+            borderColor: theme_1.SELECTED_THEME.border,
+            borderWidth: 1,
+            borderRadius: 12,
         } },
         react_1.default.createElement(NetIcon, { x: 16, y: 4, style: { width: 18, height: 18 }, fill: theme_1.SELECTED_THEME.textPrimary, stroke: "none" }),
         react_1.default.createElement("svg", { width: chartW, height: chartH, viewBox: `0 0 ${chartW} ${chartH}` },
-            react_1.default.createElement("rect", { x: 0, y: 0, width: chartW, height: chartH, rx: 3, fill: theme_1.SELECTED_THEME.shadow }),
-            react_1.default.createElement("rect", { x: 0, y: chartH - 5, width: chartW, height: 2, rx: 1, fill: theme_1.SELECTED_THEME.divider }),
-            rxFillW > 0 && react_1.default.createElement("rect", { x: 0, y: chartH - 5, width: rxFillW, height: 2, rx: 1, fill: theme_1.SELECTED_THEME.info, opacity: 0.35 }),
-            txFillW > 0 && react_1.default.createElement("rect", { x: 0, y: chartH - 2, width: txFillW, height: 2, rx: 1, fill: theme_1.SELECTED_THEME.info, opacity: 0.35 }),
+            react_1.default.createElement("defs", null,
+                react_1.default.createElement("linearGradient", { id: "netRxArea", x1: "0", y1: "0", x2: "0", y2: "1" },
+                    react_1.default.createElement("stop", { offset: "0%", stopColor: theme_1.SELECTED_THEME.info, stopOpacity: "0.35" }),
+                    react_1.default.createElement("stop", { offset: "100%", stopColor: theme_1.SELECTED_THEME.info, stopOpacity: "0.02" }))),
+            react_1.default.createElement("rect", { x: 0, y: 0, width: chartW, height: chartH, rx: 5, fill: theme_1.SELECTED_THEME.background }),
+            react_1.default.createElement("polygon", { fill: "url(#netRxArea)", points: `0,${chartH} ${rxPts} ${chartW},${chartH}` }),
             react_1.default.createElement("polyline", { fill: "none", stroke: theme_1.SELECTED_THEME.info, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", points: rxPts }),
-            react_1.default.createElement("polyline", { fill: "none", stroke: theme_1.SELECTED_THEME.info, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", points: txPts })),
-        react_1.default.createElement(react_drm_1.Box, { style: { gap: 1, flexDirection: "column" } },
+            react_1.default.createElement("polyline", { fill: "none", stroke: theme_1.SELECTED_THEME.secondary, strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", points: txPts, opacity: 0.85 })),
+        react_1.default.createElement(react_drm_1.Box, { style: { gap: 1, flexDirection: 'column' } },
             react_1.default.createElement(react_drm_1.Box, { style: { flexDirection: 'row', alignItems: 'center', gap: 2 } },
-                react_1.default.createElement(md_1.MdArrowDownward, { style: { width: 14, height: 14 }, fill: theme_1.SELECTED_THEME.info, stroke: "none" }),
-                react_1.default.createElement(react_drm_1.Text, { style: { color: theme_1.SELECTED_THEME.info, fontSize: 15 } }, fmtRate(rxValue))),
+                react_1.default.createElement(md_1.MdArrowDownward, { style: { width: 13, height: 13 }, fill: theme_1.SELECTED_THEME.info, stroke: "none" }),
+                react_1.default.createElement(react_drm_1.Text, { style: { color: theme_1.SELECTED_THEME.info, fontSize: 13, fontWeight: '700' } }, fmtRate(rxValue))),
             react_1.default.createElement(react_drm_1.Box, { style: { flexDirection: 'row', alignItems: 'center', gap: 2 } },
-                react_1.default.createElement(md_1.MdArrowUpward, { style: { width: 14, height: 14 }, fill: theme_1.SELECTED_THEME.info, stroke: "none" }),
-                react_1.default.createElement(react_drm_1.Text, { style: { color: theme_1.SELECTED_THEME.info, fontSize: 15 } }, fmtRate(txValue))))));
+                react_1.default.createElement(md_1.MdArrowUpward, { style: { width: 13, height: 13 }, fill: theme_1.SELECTED_THEME.secondary, stroke: "none" }),
+                react_1.default.createElement(react_drm_1.Text, { style: { color: theme_1.SELECTED_THEME.secondary, fontSize: 13, fontWeight: '700' } }, fmtRate(txValue))))));
 }
 function HostMod({ uptime }) {
     return (react_1.default.createElement(Mod, { width: 240 },
@@ -523,7 +578,7 @@ function SystemBar({ width, height }) {
     const { go } = (0, layers_1.useLayers)();
     const battery = (0, useBattery_1.useBattery)();
     const [s, setS] = (0, react_1.useState)({
-        cores: new Array(NUM_CORES).fill(0), mem: readMem(), temp: readTemp(),
+        cores: new Array(NUM_CORES).fill(0), mem: readMem(), temp: readTemp(), fanRpm: readFanRpm(),
         netRx: 0, netTx: 0, iface: '',
         rxHist: new Array(HIST_LEN).fill(0), txHist: new Array(HIST_LEN).fill(0),
         uptime: readUptime(), time: new Date(),
@@ -546,7 +601,7 @@ function SystemBar({ width, height }) {
                 rxHist = pushHist(rxHist, netRx);
                 txHist = pushHist(txHist, netTx);
                 setS({
-                    cores: calcUsage(prevCpu, nextCpu), mem: readMem(), temp: readTemp(),
+                    cores: calcUsage(prevCpu, nextCpu), mem: readMem(), temp: readTemp(), fanRpm: readFanRpm(),
                     netRx, netTx, iface: nextNet.iface, rxHist, txHist,
                     uptime: readUptime(), time: new Date(),
                 });
@@ -565,16 +620,11 @@ function SystemBar({ width, height }) {
         react_1.default.createElement(Sep, null),
         react_1.default.createElement(AudioVisSection, null),
         react_1.default.createElement(Sep, null),
-        react_1.default.createElement(react_drm_1.Box, { style: {} },
+        react_1.default.createElement(react_drm_1.Box, { style: { flexDirection: 'row', alignItems: 'center', gap: 8 } },
             react_1.default.createElement(CpuMod, { cores: s.cores }),
-            react_1.default.createElement(Sep, null),
             react_1.default.createElement(MemMod, { used: s.mem.used, total: s.mem.total }),
-            react_1.default.createElement(Sep, null),
-            react_1.default.createElement(TempMod, { temp: s.temp }),
-            react_1.default.createElement(Sep, null),
+            react_1.default.createElement(TempMod, { temp: s.temp, fanRpm: s.fanRpm }),
             react_1.default.createElement(NetMod, { rx: s.netRx, tx: s.netTx, iface: s.iface, rxHist: s.rxHist, txHist: s.txHist }),
-            battery && react_1.default.createElement(Sep, null),
             battery && react_1.default.createElement(BatMod, { bat: battery }),
-            react_1.default.createElement(Sep, null),
             react_1.default.createElement(ClockMod, { time: s.time }))));
 }

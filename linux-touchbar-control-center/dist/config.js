@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CUSTOM_LAYER = exports.FN_KEYS = exports.FN_LAYER = exports.DOCK = exports.VSCODE_KEY_OVERRIDES = exports.DEFAULT_VSCODE_KEYS = exports.BROWSER_KEY_OVERRIDES = exports.DEFAULT_BROWSER_KEYS = exports.CAVA = exports.SYSTEMBAR = exports.KONSOLE = exports.DOLPHIN = exports.SCREENSHOT = exports.ACTIVE_WINDOW = exports.THEME = exports.LAYER_TRANSITION = exports.SLEEP = exports.ESC_KEY = exports.DISPLAY = void 0;
+exports.AMBIENT_STRIP = exports.CUSTOM_LAYER = exports.FN_KEYS = exports.FN_LAYER = exports.DOCK = exports.VSCODE_KEY_OVERRIDES = exports.DEFAULT_VSCODE_KEYS = exports.BROWSER_KEY_OVERRIDES = exports.DEFAULT_BROWSER_KEYS = exports.CAVA = exports.SYSTEMBAR = exports.KONSOLE = exports.DOLPHIN = exports.SCREENSHOT = exports.ACTIVE_WINDOW = exports.THEME = exports.LAYER_TRANSITION = exports.SLEEP = exports.ESC_KEY = exports.DISPLAY = void 0;
 exports.browserKeysFor = browserKeysFor;
 exports.vscodeKeysFor = vscodeKeysFor;
 const node_child_process_1 = require("node:child_process");
@@ -20,8 +20,8 @@ exports.DISPLAY = {
     offSecs: 600,
     pixelShiftSecs: 0,
     activeBrightness: 2,
-    flushFps: 30,
-    partialFlush: true,
+    flushFps: 24,
+    partialFlush: false,
 };
 // ─── On-screen Esc key ───────────────────────────────────────────────────────
 exports.ESC_KEY = {
@@ -58,7 +58,7 @@ exports.LAYER_TRANSITION = {
 exports.THEME = {
     fontFamily: 'IosevkaTerm Nerd Font',
     /** Active colour theme — must match a palette name in lib/themes.ts. */
-    theme: 'light',
+    theme: 'obsidian',
 };
 // ─── Active window tracking ─────────────────────────────────────────────────
 exports.ACTIVE_WINDOW = {
@@ -247,5 +247,26 @@ exports.CUSTOM_LAYER = {
         mode: 'double-tap',
         longMs: 500,
         doubleMs: 350,
+    },
+};
+// ─── Ambient Command Strip (stocks marquee, weather, calendar, mood, Alexa) ──
+exports.AMBIENT_STRIP = {
+    tickers: [
+        { label: 'BTC', kind: 'crypto', symbol: 'btcusdt', tradingViewSymbol: 'BINANCE:BTCUSDT' },
+        { label: 'ETH', kind: 'crypto', symbol: 'ethusdt', tradingViewSymbol: 'BINANCE:ETHUSDT' },
+        { label: 'SOL', kind: 'crypto', symbol: 'solusdt', tradingViewSymbol: 'BINANCE:SOLUSDT' },
+        { label: 'NVDA', kind: 'stock', symbol: 'NVDA', tradingViewSymbol: 'NASDAQ:NVDA' },
+        { label: 'AAPL', kind: 'stock', symbol: 'AAPL', tradingViewSymbol: 'NASDAQ:AAPL' },
+        { label: 'TSLA', kind: 'stock', symbol: 'TSLA', tradingViewSymbol: 'NASDAQ:TSLA' },
+        { label: 'SPY', kind: 'stock', symbol: 'SPY', tradingViewSymbol: 'AMEX:SPY' },
+    ],
+    finnhubApiKey: '',
+    marqueePxPerSec: 115,
+    calendarIcsUrl: '',
+    alexa: {
+        enabled: true,
+        voiceMonkeyToken: '',
+        voiceMonkeyDevice: '',
+        webhookUrl: '',
     },
 };
