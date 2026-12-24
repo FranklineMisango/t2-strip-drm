@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { Box, Button, Text, motion } from 'react-drm';
 import { getLauncherApps } from '@/lib/services/apps';
 import type { AppInfo } from '@/lib/services/apps';
-import { launch } from '@/lib/services/launch';
+import { focusOrLaunch } from '@/lib/services/launch';
 import { ALPHABET, letterForName, letterIndexAt, letterOf } from '@/lib/launcher/alphabet';
 import { AppItem } from '@/components/launcher/AppItem';
 import { AlphabetNavigator } from '@/components/launcher/AlphabetNavigator';
@@ -346,10 +346,9 @@ export function TouchBarLauncher({ width, height, offsetX }: {
         : appsHitAt(x - offsetX);
       if (idx === CLOSE) {
         setMode('apps');
-      } else if (idx >= 0 && filtered_) {
-        launch(filtered[idx].command, filtered[idx].args);
       } else if (idx >= 0) {
-        launch(APPS[idx].command, APPS[idx].args);
+        const app = filtered_ ? filtered[idx] : APPS[idx];
+        focusOrLaunch(app.command, app.args, app.id.replace(/\.desktop$/, ''), app.id);
       }
     } else if (t.axis === 'h' && !filtered_) {
       // Scroll of the main apps row → release with fling momentum.

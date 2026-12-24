@@ -54,6 +54,7 @@ export const FN_LAYER = cfg('FN_LAYER');
 export const FN_KEYS = cfg('FN_KEYS');
 export const CUSTOM_LAYER = cfg('CUSTOM_LAYER');
 export const THEME = cfg('THEME');
+export const AMBIENT_STRIP = cfg('AMBIENT_STRIP');
 
 // Must run before any appIconSource() call anywhere in the app (dock.tsx's
 // module-level ICON_SRC included) — setIconTheme() also clears the lookup
@@ -61,4 +62,4 @@ export const THEME = cfg('THEME');
 // already imported this module.
 setIconTheme(DOCK.icons.theme);
 
-export type { BrowserKeymap, VsCodeKeymap, DockApp, FnKeyExtra } from '@/config.blueprint';
+export type { BrowserKeymap, VsCodeKeymap, DockApp, FnKeyExtra, TickerItemConfig } from '@/config.blueprint';

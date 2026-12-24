@@ -119,13 +119,32 @@ export default class WindowMonitorPro {
     return JSON.stringify(windows);
   }
 
+  _appIconString(app) {
+    try {
+      const gicon = app.get_app_info?.()?.get_icon?.();
+      if (gicon) {
+        if (typeof gicon.get_file === 'function') {
+          const path = gicon.get_file()?.get_path?.();
+          if (path) return path;
+        }
+        if (typeof gicon.get_names === 'function') {
+          const names = gicon.get_names();
+          if (names && names.length > 0) return names[0];
+        }
+        const str = gicon.to_string?.();
+        if (str) return str;
+      }
+    } catch {}
+    return '';
+  }
+
   RunningApps() {
     // Same application source Ubuntu Dock uses: running Shell.App entries,
     // including unpinned apps that are currently open.
     const apps = Shell.AppSystem.get_default().get_running().map(app => ({
       id: app.get_id(),
       name: app.get_name() || '',
-      icon: app.get_icon_name() || '',
+      icon: this._appIconString(app),
     }));
     return JSON.stringify(apps);
   }
@@ -153,11 +172,80 @@ export default class WindowMonitorPro {
     return focusedWindow()?.get_wm_class() || '';
   }
 
+  _activateWindow(win) {
+    const time = global.get_current_time();
+    if (win.minimized) win.unminimize();
+    const ws = win.get_workspace();
+    if (ws) ws.activate_with_focus(win, time);
+    else win.activate(time);
+  }
+
   FocusWindow(wmClass) {
-    const windows = global.get_window_actors().map(actor => actor.meta_window);
-    const target = windows.find(w => w.get_wm_class()?.includes(wmClass));
-    if (target) {
-      target.activate(global.get_current_time());
+    const query = (wmClass || '').trim();
+    if (!query) return false;
+
+    const desktopId = query.endsWith('.desktop') ? query : `${query}.desktop`;
+    const desktopIdLower = desktopId.toLowerCase();
+    const queryLower = query.replace(/\.desktop$/i, '').toLowerCase();
+
+    // 1. Exact GNOME Shell app lookup (same mechanism as Ubuntu Dock).
+    const appSystem = Shell.AppSystem.get_default();
+    let app = appSystem.lookup_app(desktopId);
+    if (!app || app.get_n_windows() === 0) {
+      app = appSystem.get_running().find(a => {
+        const id = (a.get_id() || '').toLowerCase();
+        return id === desktopIdLower || id.replace(/\.desktop$/i, '') === queryLower;
+      });
+    }
+    if (app && app.get_n_windows() > 0) {
+      const appWindows = app.get_windows();
+      const target = appWindows.find(w => !w.skip_taskbar) || appWindows[0];
+      if (target) {
+        this._activateWindow(target);
+        return true;
+      }
+    }
+
+    // 2. Fallback: case-insensitive match against wm_class, wm_class_instance,
+    //    or tracked app id across open windows.
+    const tracker = Shell.WindowTracker.get_default();
+    const windows = global.get_window_actors()
+      .map(actor => actor.meta_window)
+      .filter(w => w && !w.skip_taskbar);
+
+    let best = null;
+    let bestScore = -1;
+    let bestTime = -1;
+
+    for (const w of windows) {
+      const cls = (w.get_wm_class() || '').toLowerCase();
+      const inst = (w.get_wm_class_instance() || '').toLowerCase();
+      const appId = (tracker.get_window_app(w)?.get_id() || '').toLowerCase();
+      const appBase = appId.replace(/\.desktop$/i, '');
+
+      let score = -1;
+      if (appId === desktopIdLower || appBase === queryLower || cls === queryLower || inst === queryLower) {
+        score = 2;
+      } else if (
+        (cls && cls.includes(queryLower)) ||
+        (inst && inst.includes(queryLower)) ||
+        (appBase && appBase.includes(queryLower))
+      ) {
+        score = 1;
+      }
+
+      if (score > 0) {
+        const t = typeof w.get_user_time === 'function' ? w.get_user_time() : 0;
+        if (score > bestScore || (score === bestScore && t > bestTime)) {
+          best = w;
+          bestScore = score;
+          bestTime = t;
+        }
+      }
+    }
+
+    if (best) {
+      this._activateWindow(best);
       return true;
     }
     return false;

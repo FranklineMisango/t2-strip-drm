@@ -202,54 +202,85 @@ export function launchApp(app: DockApp): void {
 }
 
 /**
- * Focus an existing window matching `wmClass` if one is running, otherwise
- * launch the app. Tries `wmctrl -a` first, then `xdotool`, then falls back to
- * a plain launch. Returns true if an existing window was focused.
+ * Focus an existing window matching `desktopId` / `wmClass` if one is running,
+ * otherwise launch the app. On Wayland/GNOME tries WindowMonitorPro first, then
+ * falls back to `wmctrl` / `xdotool` (X11/XWayland), and only launches a new
+ * instance if no existing window was found. Returns true if an existing window
+ * was focused.
  */
-export function focusOrLaunch(command: string, args: string[], wmClass?: string): boolean {
+export function focusOrLaunch(
+  command: string,
+  args: string[],
+  wmClass?: string,
+  desktopId?: string,
+): boolean {
   const env = buildWmEnv();
-  const candidates = wmClass ? [wmClass] : [];
-
-  // WM class names often differ from desktop file ids (e.g. `code.desktop` →
-  // `code-oss`, `firefox.desktop` → `Firefox`). Try the command basename too.
   const base = command.split('/').pop()?.split(' ')[0];
-  if (base && !candidates.includes(base)) candidates.push(base);
 
-  log.info('focusOrLaunch candidates:', { command, candidates, display: env.DISPLAY });
-
-  for (const cand of candidates) {
-    // Try wmctrl -a <class> — activates the first window whose class or title matches.
-    try {
-      runAsTargetUser(['wmctrl', '-a', cand], env);
-      log.info('focused via wmctrl:', command, cand);
-      return true;
-    } catch (e) {
-      log.debug('wmctrl failed for', cand, ':', e instanceof Error ? e.message : String(e));
-    }
-
-    // Try xdotool search --class <cand> windowactivate as a fallback.
-    try {
-      runAsTargetUser(['xdotool', 'search', '--class', cand, 'windowactivate'], env);
-      log.info('focused via xdotool:', command, cand);
-      return true;
-    } catch (e) {
-      log.debug('xdotool failed for', cand, ':', e instanceof Error ? e.message : String(e));
-    }
+  const gnomeCandidates: string[] = [];
+  for (const c of [desktopId, wmClass, base]) {
+    if (c && !gnomeCandidates.includes(c)) gnomeCandidates.push(c);
   }
 
-  // On Wayland/GNOME, wmctrl/xdotool don't work — try the WindowMonitorPro extension.
-  if (wmClass) {
-    try {
-      if (focusViaWindowMonitorPro(wmClass)) {
-        log.info('focused via WindowMonitorPro.FocusWindow:', command, wmClass);
-        return true;
+  const x11Candidates: string[] = [];
+  for (const c of [wmClass, base]) {
+    if (c && !x11Candidates.includes(c)) x11Candidates.push(c);
+  }
+
+  log.info('focusOrLaunch candidates:', {
+    command,
+    gnomeCandidates,
+    x11Candidates,
+    wayland: env.WAYLAND_DISPLAY ?? null,
+    display: env.DISPLAY,
+  });
+
+  const tryGnome = (): boolean => {
+    for (const cand of gnomeCandidates) {
+      try {
+        if (focusViaWindowMonitorPro(cand)) {
+          log.info('focused via WindowMonitorPro.FocusWindow:', command, cand);
+          return true;
+        }
+      } catch (e) {
+        log.debug('WindowMonitorPro focus failed for', cand, ':', e instanceof Error ? e.message : String(e));
       }
-    } catch (e) {
-      log.debug('WindowMonitorPro focus failed for', wmClass, ':', e instanceof Error ? e.message : String(e));
     }
+    return false;
+  };
+
+  const tryX11 = (): boolean => {
+    for (const cand of x11Candidates) {
+      // Try wmctrl -a <class> — activates the first window whose class or title matches.
+      try {
+        runAsTargetUser(['wmctrl', '-a', cand], env);
+        log.info('focused via wmctrl:', command, cand);
+        return true;
+      } catch (e) {
+        log.debug('wmctrl failed for', cand, ':', e instanceof Error ? e.message : String(e));
+      }
+
+      // Try xdotool search --class <cand> windowactivate as a fallback.
+      try {
+        runAsTargetUser(['xdotool', 'search', '--class', cand, 'windowactivate'], env);
+        log.info('focused via xdotool:', command, cand);
+        return true;
+      } catch (e) {
+        log.debug('xdotool failed for', cand, ':', e instanceof Error ? e.message : String(e));
+      }
+    }
+    return false;
+  };
+
+  if (env.WAYLAND_DISPLAY) {
+    if (tryGnome()) return true;
+    if (tryX11()) return true;
+  } else {
+    if (tryX11()) return true;
+    if (tryGnome()) return true;
   }
 
-  log.warn('no existing window found via wmctrl/xdotool/gdbus, launching:', command);
+  log.warn('no existing window found via WindowMonitorPro/wmctrl/xdotool, launching:', command);
   // No existing window to focus (or no tools available) — launch a new instance.
   launch(command, args);
   return false;

@@ -83,7 +83,7 @@ function DockIcon({ entry, running, slot, iconSize, lift, indicator, indicatorBo
         width={slot} height={slot}
         style={{ flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 14, overflow: 'hidden' }}
         onActiveChange={setPressed}
-        onClick={() => focusOrLaunch(entry.command, entry.args, entry.matchClass)}
+        onClick={() => focusOrLaunch(entry.command, entry.args, entry.matchClass, entry.id)}
       >
         {/* Running app: soft halo that breathes behind the icon */}
         {running && (
@@ -110,7 +110,20 @@ function DockIcon({ entry, running, slot, iconSize, lift, indicator, indicatorBo
         >
           {entry.iconSrc
             ? <Svg src={entry.iconSrc} width={iconSize} height={iconSize} style={{ width: iconSize, height: iconSize }} />
-            : null}
+            : (
+              <Box style={{
+                width: iconSize,
+                height: iconSize,
+                borderRadius: Math.round(iconSize / 2),
+                backgroundColor: '#334155',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+                <Text style={{ color: '#e2e8f0', fontSize: Math.round(iconSize * 0.5), fontFamily: 'IosevkaTerm Nerd Font' }}>
+                  {(entry.name || entry.id).trim().charAt(0).toUpperCase()}
+                </Text>
+              </Box>
+            )}
         </motion.Box>
 
         {/* Focused-app dot; widens into a bright pill while pressed. */}

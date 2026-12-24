@@ -1,11 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Button, animated, motion, useSpringValue, KEY, Svg, easings } from 'react-drm';
 import { useAtom, useSetAtom } from 'jotai';
-import { FaChevronLeft, FaChevronRight } from 'react-icons/fa6';
-import { MdVolumeUp, MdWbSunny, MdBrightness4, MdBrightness7, MdVolumeDown, MdApps, MdMicOff, MdSearch, MdSkipPrevious, MdPlayArrow, MdSkipNext, MdVolumeOff, MdCancel } from 'react-icons/md';
-import { CiWavePulse1 } from 'react-icons/ci';
-import { BsWindowDock } from 'react-icons/bs';
-import { FaGrip } from 'react-icons/fa6';
+import { IoChevronBack, IoVolumeHigh, IoSunny, IoPulse, IoApps, IoGrid } from 'react-icons/io5';
+import { MdVolumeUp, MdBrightness4, MdBrightness7, MdVolumeDown, MdMicOff, MdSearch, MdSkipPrevious, MdPlayArrow, MdSkipNext, MdVolumeOff, MdCancel } from 'react-icons/md';
 import { useActiveWindow } from '@/lib/hooks/useActiveWindow';
 import { useMediaPlayers } from '@/lib/hooks/useMediaPlayers';
 import { mediaMprisListPinnedAtom } from '@/store/mediaMprisList';
@@ -165,11 +162,11 @@ function ClusterBtn({ btn, leftRound, rightRound , width }: {width?:number; btn:
 }
 
 const BASE_BTNS: Omit<RightBtn, 'onClick'>[] = [
-  { key: 'back',       icon: <FaChevronLeft style={{ width: 36, height: 36 }} fill={SELECTED_THEME.primary} stroke="none" />, width: 40 ,color:SELECTED_THEME.surface , activeColor:SELECTED_THEME.surfaceVariant},
-  { key: 'volume',     icon: <MdVolumeUp     style={{ width: 36, height: 36 }} fill={SELECTED_THEME.primary} stroke="none" />, width: 120 , color:SELECTED_THEME.surface , activeColor:SELECTED_THEME.surfaceVariant},
-  { key: 'brightness', icon: <MdWbSunny      style={{ width: 36, height: 36 }} fill={SELECTED_THEME.primary} stroke="none" />, width: 120 , color:SELECTED_THEME.surface , activeColor:SELECTED_THEME.surfaceVariant},
-  { key: 'linux',      icon: <CiWavePulse1        style={{ width: 36, height: 36 }} fill={SELECTED_THEME.primary} stroke="none" />, width: 120 , color:SELECTED_THEME.surface , activeColor:SELECTED_THEME.surfaceVariant},
-  { key: 'playpause',  icon: <BsWindowDock    style={{ width: 36, height: 36 }} fill={SELECTED_THEME.primary} stroke="none" />, width: 120 , color:SELECTED_THEME.surface , activeColor:SELECTED_THEME.surfaceVariant},
+  { key: 'back',       icon: <IoChevronBack style={{ width: 26, height: 26 }} fill={SELECTED_THEME.textSecondary} stroke="none" />, width: 42,  color: SELECTED_THEME.surface, activeColor: SELECTED_THEME.surfaceVariant },
+  { key: 'volume',     icon: <IoVolumeHigh  style={{ width: 28, height: 28 }} fill={SELECTED_THEME.primary}       stroke="none" />, width: 96,  color: SELECTED_THEME.surface, activeColor: SELECTED_THEME.surfaceVariant },
+  { key: 'brightness', icon: <IoSunny       style={{ width: 28, height: 28 }} fill={SELECTED_THEME.warning}       stroke="none" />, width: 96,  color: SELECTED_THEME.surface, activeColor: SELECTED_THEME.surfaceVariant },
+  { key: 'linux',      icon: <IoPulse       style={{ width: 28, height: 28 }} fill={SELECTED_THEME.success}       stroke="none" />, width: 96,  color: SELECTED_THEME.surface, activeColor: SELECTED_THEME.surfaceVariant },
+  { key: 'playpause',  icon: <IoApps        style={{ width: 26, height: 26 }} fill={SELECTED_THEME.secondary}     stroke="none" />, width: 96,  color: SELECTED_THEME.surface, activeColor: SELECTED_THEME.surfaceVariant },
 ];
 
 const EQ_BAR_W = 4;
@@ -337,8 +334,8 @@ export default function SplittedLayout({ width, height, children, path }: {
     if (CUSTOM_LAYER.showButton) {
       base.push({
         key: 'customlayer',
-        icon: <FaGrip style={{ width: 36, height: 36 }} fill={SELECTED_THEME.primary} stroke="none" />,
-        width: 50,
+        icon: <IoGrid style={{ width: 26, height: 26 }} fill={SELECTED_THEME.primary} stroke="none" />,
+        width: 52,
         color: SELECTED_THEME.surface,
         activeColor: SELECTED_THEME.surfaceVariant,
         onClick: () => go('custom-layer', 'slide-up'),

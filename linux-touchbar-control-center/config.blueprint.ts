@@ -70,7 +70,7 @@ export const LAYER_TRANSITION = {
 export const THEME = {
   fontFamily: 'IosevkaTerm Nerd Font' as string,
   /** Active colour theme — must match a palette name in lib/themes.ts. */
-  theme: 'macos' as 'macos' | 'adwaitadark' | 'darkhighcontrast',
+  theme: 'obsidian' as 'obsidian' | 'midnight' | 'aurora' | 'sunset' | 'macos' | 'adwaitadark' | 'darkhighcontrast' | 'light' | 'nord' | 'dracula' | 'ubuntu',
 } as const;
 
 // ─── Active window tracking ─────────────────────────────────────────────────
@@ -345,5 +345,48 @@ export const CUSTOM_LAYER = {
     mode:     'double-tap' as 'hold' | 'toggle' | 'double-tap',
     longMs:   500,
     doubleMs: 350,
+  },
+};
+
+// ─── Ambient Command Strip (stocks marquee, weather, calendar, mood, Alexa) ──
+
+export interface TickerItemConfig {
+  /** Display label on the strip (e.g. 'BTC', 'NVDA', 'AAPL'). */
+  label: string;
+  /** Market type: 'crypto' streams live from Binance WS; 'stock' polls Yahoo Finance (or Finnhub if apiKey set). */
+  kind: 'crypto' | 'stock';
+  /** Data source symbol (e.g. 'btcusdt' for Binance, 'NVDA' for stock). */
+  symbol: string;
+  /** TradingView symbol opened in your browser when tapped (e.g. 'BINANCE:BTCUSDT', 'NASDAQ:NVDA'). */
+  tradingViewSymbol: string;
+}
+
+export const AMBIENT_STRIP = {
+  /** Right-to-left scrolling market ticker strip. */
+  tickers: [
+    { label: 'BTC',  kind: 'crypto', symbol: 'btcusdt', tradingViewSymbol: 'BINANCE:BTCUSDT' },
+    { label: 'ETH',  kind: 'crypto', symbol: 'ethusdt', tradingViewSymbol: 'BINANCE:ETHUSDT' },
+    { label: 'SOL',  kind: 'crypto', symbol: 'solusdt', tradingViewSymbol: 'BINANCE:SOLUSDT' },
+    { label: 'NVDA', kind: 'stock',  symbol: 'NVDA',    tradingViewSymbol: 'NASDAQ:NVDA' },
+    { label: 'AAPL', kind: 'stock',  symbol: 'AAPL',    tradingViewSymbol: 'NASDAQ:AAPL' },
+    { label: 'TSLA', kind: 'stock',  symbol: 'TSLA',    tradingViewSymbol: 'NASDAQ:TSLA' },
+    { label: 'SPY',  kind: 'stock',  symbol: 'SPY',     tradingViewSymbol: 'AMEX:SPY' },
+  ] as TickerItemConfig[],
+  /** Optional free Finnhub API key (finnhub.io) for real-time US stock quotes; falls back to Yahoo Finance when empty. */
+  finnhubApiKey: '',
+  /** Marquee scroll speed in pixels per second (0 disables auto-scroll). */
+  marqueePxPerSec: 115,
+  /** Optional Google Calendar / iCloud secret .ics URL for next-event countdown. */
+  calendarIcsUrl: '',
+  /** Optional 1-tap Alexa button (Voice Monkey API v3 or Home Assistant webhook). */
+  alexa: {
+    /** Show the Alexa ring button on the ambient strip. */
+    enabled: true,
+    /** Voice Monkey API token (https://voicemonkey.io). Leave empty if using webhookUrl. */
+    voiceMonkeyToken: '',
+    /** Voice Monkey device/routine name. */
+    voiceMonkeyDevice: '',
+    /** Or any custom webhook URL (e.g. Home Assistant http://homeassistant.local:8123/api/webhook/...). */
+    webhookUrl: '',
   },
 };

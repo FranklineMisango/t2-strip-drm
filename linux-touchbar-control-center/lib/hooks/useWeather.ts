@@ -13,6 +13,8 @@ const REFRESH_MS = 15 * 60 * 1000;
 export interface WeatherState {
   tempC: number;
   code: number;
+  isDay: boolean;
+  precipProb: number | null;
 }
 
 let locationPromise: Promise<{ latitude: number; longitude: number }> | null = null;
@@ -38,11 +40,20 @@ function resolveLocation(): Promise<{ latitude: number; longitude: number }> {
 
 async function fetchWeather(): Promise<WeatherState> {
   const { latitude, longitude } = await resolveLocation();
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code&temperature_unit=celsius`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,is_day&hourly=precipitation_probability&forecast_hours=2&temperature_unit=celsius`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`open-meteo ${res.status}`);
-  const data = await res.json() as { current: { temperature_2m: number; weather_code: number } };
-  return { tempC: data.current.temperature_2m, code: data.current.weather_code };
+  const data = await res.json() as {
+    current: { temperature_2m: number; weather_code: number; is_day?: number };
+    hourly?: { precipitation_probability?: number[] };
+  };
+  const precip = data.hourly?.precipitation_probability?.[0];
+  return {
+    tempC: data.current.temperature_2m,
+    code: data.current.weather_code,
+    isDay: (data.current.is_day ?? 1) === 1,
+    precipProb: typeof precip === 'number' ? precip : null,
+  };
 }
 
 /** Returns the current weather, or null while loading / on failure. */

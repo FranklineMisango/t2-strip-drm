@@ -20,8 +20,8 @@ export const DISPLAY = {
   offSecs:          600,     
   pixelShiftSecs:   0,  
   activeBrightness: 2,
-  flushFps:         30,
-  partialFlush:     true,
+  flushFps:         24,
+  partialFlush:     false,
 } as const;
 
 // ─── On-screen Esc key ───────────────────────────────────────────────────────
@@ -71,7 +71,7 @@ export const LAYER_TRANSITION = {
 export const THEME = {
   fontFamily: 'IosevkaTerm Nerd Font' as string,
   /** Active colour theme — must match a palette name in lib/themes.ts. */
-  theme: 'light' as 'macos' | 'adwaitadark' | 'darkhighcontrast' | 'light' | 'nord' | 'dracula' | 'ubuntu',
+  theme: 'obsidian' as 'obsidian' | 'midnight' | 'aurora' | 'sunset' | 'macos' | 'adwaitadark' | 'darkhighcontrast' | 'light' | 'nord' | 'dracula' | 'ubuntu',
 } as const;
 
 
@@ -347,5 +347,28 @@ export const CUSTOM_LAYER = {
     mode:     'double-tap' as 'hold' | 'toggle' | 'double-tap',
     longMs:   500,
     doubleMs: 350,
+  },
+};
+
+// ─── Ambient Command Strip (stocks marquee, weather, calendar, mood, Alexa) ──
+
+export const AMBIENT_STRIP = {
+  tickers: [
+    { label: 'BTC',  kind: 'crypto' as const, symbol: 'btcusdt', tradingViewSymbol: 'BINANCE:BTCUSDT' },
+    { label: 'ETH',  kind: 'crypto' as const, symbol: 'ethusdt', tradingViewSymbol: 'BINANCE:ETHUSDT' },
+    { label: 'SOL',  kind: 'crypto' as const, symbol: 'solusdt', tradingViewSymbol: 'BINANCE:SOLUSDT' },
+    { label: 'NVDA', kind: 'stock'  as const, symbol: 'NVDA',    tradingViewSymbol: 'NASDAQ:NVDA' },
+    { label: 'AAPL', kind: 'stock'  as const, symbol: 'AAPL',    tradingViewSymbol: 'NASDAQ:AAPL' },
+    { label: 'TSLA', kind: 'stock'  as const, symbol: 'TSLA',    tradingViewSymbol: 'NASDAQ:TSLA' },
+    { label: 'SPY',  kind: 'stock'  as const, symbol: 'SPY',     tradingViewSymbol: 'AMEX:SPY' },
+  ],
+  finnhubApiKey: '',
+  marqueePxPerSec: 115,
+  calendarIcsUrl: '',
+  alexa: {
+    enabled: true,
+    voiceMonkeyToken: '',
+    voiceMonkeyDevice: '',
+    webhookUrl: '',
   },
 };

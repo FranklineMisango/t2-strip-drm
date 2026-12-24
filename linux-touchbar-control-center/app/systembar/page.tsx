@@ -106,7 +106,7 @@ function readTemp(): number | null {
     for (const d of readdirSync('/sys/class/hwmon')) {
       try {
         const name = readFileSync(`/sys/class/hwmon/${d}/name`, 'utf8').trim();
-        if (/coretemp|k10temp|zenpower/.test(name))
+        if (/coretemp|k10temp|zenpower|applesmc/.test(name))
           return Math.round(parseInt(readFileSync(`/sys/class/hwmon/${d}/temp1_input`, 'utf8').trim()) / 1000);
       } catch { /**/ }
     }
@@ -117,6 +117,18 @@ function readTemp(): number | null {
       if (c >= 20 && c <= 110) return c;
     } catch { /**/ }
   }
+  return null;
+}
+
+function readFanRpm(): number | null {
+  try {
+    for (const d of readdirSync('/sys/class/hwmon')) {
+      try {
+        const rpm = parseInt(readFileSync(`/sys/class/hwmon/${d}/fan1_input`, 'utf8').trim(), 10);
+        if (Number.isFinite(rpm) && rpm >= 0) return rpm;
+      } catch { /**/ }
+    }
+  } catch { /**/ }
   return null;
 }
 // The active adapter is the one holding the default route (lowest metric) — NOT the one
@@ -224,36 +236,93 @@ function pushHist(hist: number[], v: number): number[] {
 
 // ── Modules ───────────────────────────────────────────────────────────────────
 
-// Clean, uniform stat tile: colored icon + value. Left-aligned + fixed width so
-// CPU/MEM/TEMP line up into matching columns. The icon stands in for the label.
-function StatTile({ icon: Icon, value, color }: {
-  icon: IconType; value: string; color: string;
-}) {
+// Modern Apple-Watch-style radial ring gauge for CPU / RAM percentages.
+function RadialGaugeTile({ label, pct, color }: { label: string; pct: number; color: string }) {
+  const r = 15;
+  const circ = 2 * Math.PI * r;
+  const clamped = Math.max(0, Math.min(100, pct));
+  const dash = ((clamped / 100) * circ).toFixed(1);
+
   return (
     <Box style={{
-      flexDirection: 'row', alignItems: 'center', gap: 2,
-      paddingHorizontal: 20, alignSelf: 'stretch', width: 150,
+      flexDirection: 'row',
+      alignItems: 'center',
       justifyContent: 'center',
+      gap: 8,
+      paddingHorizontal: 12,
+      height: 48,
+      width: 126,
+      backgroundColor: SELECTED_THEME.surface,
+      borderColor: SELECTED_THEME.border,
+      borderWidth: 1,
+      borderRadius: 12,
     }}>
-      <Icon style={{ width: 26, height: 26 }} fill={color} stroke="none" />
-      <Text style={{ color, fontSize: 22 }}>{value}</Text>
+      <svg width={36} height={36} viewBox="0 0 36 36">
+        <circle cx={18} cy={18} r={r} fill="none" stroke={SELECTED_THEME.divider} strokeWidth={3.2} />
+        <circle
+          cx={18} cy={18} r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={3.2}
+          strokeDasharray={`${dash} ${circ.toFixed(1)}`}
+          strokeLinecap="round"
+          transform="rotate(-90 18 18)"
+        />
+        <text x={18} y={21} textAnchor="middle" fontSize={9.5} fontWeight="700" fill={SELECTED_THEME.textPrimary}>
+          {`${clamped}`}
+        </text>
+      </svg>
+      <Box style={{ flexDirection: 'column', justifyContent: 'center', gap: 1 }}>
+        <Text style={{ color: SELECTED_THEME.textSecondary, fontSize: 10, fontWeight: '700' }}>{label}</Text>
+        <Text style={{ color, fontSize: 15, fontWeight: '800' }}>{`${clamped}%`}</Text>
+      </Box>
     </Box>
   );
 }
 
 function CpuMod({ cores }: { cores: number[] }) {
   const avg = Math.round(cores.reduce((s, v) => s + v, 0) / cores.length);
-  return <StatTile icon={MdDeveloperBoard} value={`${avg}%`} color={loadColor(avg)} />;
+  return <RadialGaugeTile label="CPU" pct={avg} color={loadColor(avg)} />;
 }
 
 function MemMod({ used, total }: { used: number; total: number }) {
   const pctN = total > 0 ? Math.round((used / total) * 100) : 0;
-  return <StatTile icon={MdMemory} value={`${pctN}%`} color={loadColor(pctN)} />;
+  return <RadialGaugeTile label="RAM" pct={pctN} color={loadColor(pctN)} />;
 }
 
-function TempMod({ temp }: { temp: number | null }) {
+function TempMod({ temp, fanRpm }: { temp: number | null; fanRpm: number | null }) {
   const color = temp !== null ? tempColor(temp) : SELECTED_THEME.textDisabled;
-  return <StatTile icon={MdThermostat} value={temp !== null ? `${temp}°C` : 'N/A'} color={color} />;
+  const barPct = temp !== null ? Math.max(0.08, Math.min(1, (temp - 25) / 75)) : 0;
+  return (
+    <Box style={{
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 7,
+      paddingHorizontal: 12,
+      height: 48,
+      width: 142,
+      backgroundColor: SELECTED_THEME.surface,
+      borderColor: SELECTED_THEME.border,
+      borderWidth: 1,
+      borderRadius: 12,
+    }}>
+      <MdThermostat style={{ width: 22, height: 22 }} fill={color} stroke="none" />
+      <Box style={{ flexDirection: 'column', justifyContent: 'center', gap: 2 }}>
+        <Text style={{ color, fontSize: 15, fontWeight: '800' }}>
+          {temp !== null ? `${temp}°C` : 'N/A'}
+        </Text>
+        <Box style={{ width: 64, height: 4, borderRadius: 2, backgroundColor: SELECTED_THEME.divider, overflow: 'hidden' }}>
+          <Box style={{ width: Math.round(64 * barPct), height: 4, borderRadius: 2, backgroundColor: color }} />
+        </Box>
+        {fanRpm !== null && (
+          <Text style={{ color: SELECTED_THEME.textSecondary, fontSize: 9, fontWeight: '600' }}>
+            {`${fanRpm} RPM`}
+          </Text>
+        )}
+      </Box>
+    </Box>
+  );
 }
 
 function NetMod({ rx, tx, iface, rxHist, txHist }: { rx: number; tx: number; iface: string; rxHist: number[]; txHist: number[] }) {
@@ -284,28 +353,35 @@ function NetMod({ rx, tx, iface, rxHist, txHist }: { rx: number; tx: number; ifa
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      paddingHorizontal: 20,
-      alignSelf: 'stretch',
-      width: 266,
+      paddingHorizontal: 12,
+      height: 48,
+      width: 256,
+      backgroundColor: SELECTED_THEME.surface,
+      borderColor: SELECTED_THEME.border,
+      borderWidth: 1,
+      borderRadius: 12,
     }}>
       <NetIcon x={16} y={4} style={{ width: 18, height: 18 }} fill={SELECTED_THEME.textPrimary} stroke="none" />
       <svg width={chartW} height={chartH} viewBox={`0 0 ${chartW} ${chartH}`}>
-        <rect x={0} y={0} width={chartW} height={chartH} rx={3} fill={SELECTED_THEME.shadow} />
-        <rect x={0} y={chartH - 5} width={chartW} height={2} rx={1} fill={SELECTED_THEME.divider} />
-        {rxFillW > 0 && <rect x={0} y={chartH - 5} width={rxFillW} height={2} rx={1} fill={SELECTED_THEME.info} opacity={0.35} />}
-        {txFillW > 0 && <rect x={0} y={chartH - 2} width={txFillW} height={2} rx={1} fill={SELECTED_THEME.info} opacity={0.35} />}
+        <defs>
+          <linearGradient id="netRxArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={SELECTED_THEME.info} stopOpacity="0.35" />
+            <stop offset="100%" stopColor={SELECTED_THEME.info} stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+        <rect x={0} y={0} width={chartW} height={chartH} rx={5} fill={SELECTED_THEME.background} />
+        <polygon fill="url(#netRxArea)" points={`0,${chartH} ${rxPts} ${chartW},${chartH}`} />
         <polyline fill="none" stroke={SELECTED_THEME.info} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" points={rxPts} />
-        <polyline fill="none" stroke={SELECTED_THEME.info} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" points={txPts} />
+        <polyline fill="none" stroke={SELECTED_THEME.secondary} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" points={txPts} opacity={0.85} />
       </svg>
-      <Box style={{ gap: 1,flexDirection:"column" }}>
+      <Box style={{ gap: 1, flexDirection: 'column' }}>
         <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-          <MdArrowDownward style={{ width: 14, height: 14 }} fill={SELECTED_THEME.info} stroke="none" />
-          <Text style={{ color: SELECTED_THEME.info, fontSize: 15 }}>{fmtRate(rxValue)}</Text>
-
+          <MdArrowDownward style={{ width: 13, height: 13 }} fill={SELECTED_THEME.info} stroke="none" />
+          <Text style={{ color: SELECTED_THEME.info, fontSize: 13, fontWeight: '700' }}>{fmtRate(rxValue)}</Text>
         </Box>
         <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-          <MdArrowUpward style={{ width: 14, height: 14 }} fill={SELECTED_THEME.info} stroke="none" />
-          <Text style={{ color: SELECTED_THEME.info, fontSize: 15 }}>{fmtRate(txValue)}</Text>
+          <MdArrowUpward style={{ width: 13, height: 13 }} fill={SELECTED_THEME.secondary} stroke="none" />
+          <Text style={{ color: SELECTED_THEME.secondary, fontSize: 13, fontWeight: '700' }}>{fmtRate(txValue)}</Text>
         </Box>
       </Box>
     </Box>
@@ -608,7 +684,7 @@ function PomodoroSection() {
 
 // ── State ─────────────────────────────────────────────────────────────────────
 interface State {
-  cores: number[]; mem: { used: number; total: number }; temp: number | null;
+  cores: number[]; mem: { used: number; total: number }; temp: number | null; fanRpm: number | null;
   netRx: number; netTx: number; iface: string;
   rxHist: number[]; txHist: number[];
   uptime: string; time: Date;
@@ -620,7 +696,7 @@ export default function SystemBar({ width, height }: { width: number; height: nu
   const battery = useBattery();
 
   const [s, setS] = useState<State>({
-    cores: new Array(NUM_CORES).fill(0), mem: readMem(), temp: readTemp(),
+    cores: new Array(NUM_CORES).fill(0), mem: readMem(), temp: readTemp(), fanRpm: readFanRpm(),
     netRx: 0, netTx: 0, iface: '',
     rxHist: new Array(HIST_LEN).fill(0), txHist: new Array(HIST_LEN).fill(0),
     uptime: readUptime(), time: new Date(),
@@ -644,7 +720,7 @@ export default function SystemBar({ width, height }: { width: number; height: nu
         rxHist = pushHist(rxHist, netRx);
         txHist = pushHist(txHist, netTx);
         setS({
-          cores: calcUsage(prevCpu, nextCpu), mem: readMem(), temp: readTemp(),
+          cores: calcUsage(prevCpu, nextCpu), mem: readMem(), temp: readTemp(), fanRpm: readFanRpm(),
           netRx, netTx, iface: nextNet.iface, rxHist, txHist,
           uptime: readUptime(), time: new Date(),
         });
@@ -671,21 +747,14 @@ export default function SystemBar({ width, height }: { width: number; height: nu
       <Sep />
 
       {/* Stats modules */}
-      <Box style={{ }}>
+      <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
 
       <CpuMod  cores={s.cores} />
-      <Sep />
       <MemMod  used={s.mem.used} total={s.mem.total} />
-      <Sep />
-      <TempMod temp={s.temp} />
-      <Sep />
+      <TempMod temp={s.temp} fanRpm={s.fanRpm} />
       <NetMod  rx={s.netRx} tx={s.netTx} iface={s.iface} rxHist={s.rxHist} txHist={s.txHist} />
-      {/* <Sep /> */}
-      {/* <HostMod uptime={s.uptime} /> */}
-      {battery && <Sep />}
       {battery && <BatMod bat={battery} />}
 
-       <Sep /> 
       <ClockMod time={s.time} />
       </Box>
 

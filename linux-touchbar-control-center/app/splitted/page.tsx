@@ -1,74 +1,49 @@
 import React from 'react';
-import { Box, Text, Button, Gif } from 'react-drm';
-import { useLayers } from '@/layers';
-import { useActiveWindow } from '@/lib/hooks/useActiveWindow';
-import path from 'path';
+import { Box } from 'react-drm';
 import type { LayerConfig } from '@/lib/routes/loadRoutes';
+import { AMBIENT_STRIP } from '@/lib/utils/configLoader';
+import { MoodSky } from '@/components/ambient/MoodSky';
+import { LiveWeatherPill } from '@/components/ambient/LiveWeatherPill';
+import { CalendarPill } from '@/components/ambient/CalendarPill';
+import { StockMarquee } from '@/components/ambient/StockMarquee';
+import { AlexaButton } from '@/components/ambient/AlexaButton';
 
 export const layerConfig: LayerConfig = { animation: 'fade' };
 
-// const APP_ROOT = process.cwd();
-// const BOOT_GIF_PATH = path.join(APP_ROOT, 'public', 'wildcat2.gif');
+// Approximate fixed widths for the static ambient pills so the scrolling
+// market marquee fills whatever horizontal space remains cleanly.
+const MOOD_W = 62;
+const WEATHER_W = 78;
+const CALENDAR_W = 108;
+const ALEXA_W = 48;
+const GAP = 8;
 
-const ACCENT: Record<string, string> = {
-  firefox: '#f97316',
-  'firefox-esr': '#f97316',
-  chromium: '#4285f4',
-  'google-chrome': '#4285f4',
-  brave: '#fb923c',
-  code: '#3b82f6',
-  'code-oss': '#3b82f6',
-  vscodium: '#3b82f6',
-  kitty: '#22c55e',
-  alacritty: '#22c55e',
-  foot: '#22c55e',
-  wezterm: '#22c55e',
-  spotify: '#1db954',
-  discord: '#5865f2',
-  steam: '#4a9dd4',
-  thunar: '#64b5f6',
-  nautilus: '#64b5f6',
-  'org.kde.dolphin': '#1d99f3',
-  obsidian: '#7c3aed',
-  mpv: '#f59e0b',
-  vlc: '#f97316',
-  telegram: '#29b6f6',
-  telegramdesktop: '#29b6f6',
-  gimp: '#9b59b6',
-  inkscape: '#e8a020',
-  blender: '#ea7600',
-};
-
-function accentColor(cls: string): string {
-  return ACCENT[cls.toLowerCase()] ?? '#38bdf8';
-}
-
+/**
+ * Default left-hand home strip: animated Morning/Afternoon/Sunset/Night mood
+ * pill, live animated weather, macOS-style date/calendar badge, seamless
+ * right-to-left stock/crypto marquee, and optional 1-tap Alexa button.
+ */
 export default function ActiveWindowPanel({ width, height }: { width: number; height: number }) {
-  const { next } = useLayers();
-  const { title, class: cls } = useActiveWindow();
-  const color = accentColor(cls);
+  const showAlexa = AMBIENT_STRIP.alexa.enabled;
+  const fixedW = MOOD_W + WEATHER_W + CALENDAR_W + (showAlexa ? ALEXA_W : 0) + GAP * (showAlexa ? 5 : 4);
+  const marqueeW = Math.max(0, width - fixedW);
 
   return (
-    <Button
-      width={width}
-      height={height}
-      color="transparent"
-      activeColor="transparent"
-      // onClick={next}
-    >
-      <Box style={{ flex: 1  , borderRadius: 10  , justifyContent: 'center' }}>
-        <Box style={{ width:200,justifyContent:'center' ,flexDirection:'column' }}>
-  
-          {/* <Box  style={{height:20 }}>
-
-          <Text  color={color} fontSize={16}>
-            {(cls || 'desktop').toUpperCase()}
-          </Text>
-       
-          </Box>
-          */}
-        </Box>
-      </Box>
-    </Button>
+    <Box style={{
+      width,
+      height,
+      overflow: 'hidden',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: GAP,
+      paddingLeft: 4,
+      paddingRight: 4,
+    }}>
+      <MoodSky />
+      <LiveWeatherPill />
+      <CalendarPill />
+      <StockMarquee width={marqueeW} />
+      {showAlexa && <AlexaButton />}
+    </Box>
   );
 }
