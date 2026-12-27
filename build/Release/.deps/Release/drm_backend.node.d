@@ -1,1 +1,0 @@
-cmd_Release/drm_backend.node := ln -f "Release/obj.target/drm_backend.node" "Release/drm_backend.node" 2>/dev/null || (rm -rf "Release/drm_backend.node" && cp -af "Release/obj.target/drm_backend.node" "Release/drm_backend.node")
