@@ -33,6 +33,10 @@ namespace {
 // Per-corner rounded rect: tl=top-left, tr=top-right, br=bottom-right, bl=bottom-left
 static void rounded_rect(cairo_t* cr, double x, double y, double w, double h,
                           double tl, double tr, double br, double bl) {
+  if (tl <= 0.0 && tr <= 0.0 && br <= 0.0 && bl <= 0.0) {
+    cairo_rectangle(cr, x, y, w, h);
+    return;
+  }
   double maxR = fmin(w / 2.0, h / 2.0);
   tl = fmin(fmax(tl, 0.0), maxR);
   tr = fmin(fmax(tr, 0.0), maxR);
@@ -169,16 +173,24 @@ static std::string toLower(std::string s) {
   return s;
 }
 
+// Reusable 1x1 scratch Cairo context (main thread only) to avoid allocating
+// a fresh surface + context on every Pango text measurement or rasterization.
+static cairo_t* scratchCairo() {
+  static cairo_surface_t* surf = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1);
+  static cairo_t* cr = cairo_create(surf);
+  return cr;
+}
+
 /** Build a Pango attribute list that assigns a font from the fallback stack to
- *  each script run. Arabic runs prefer fonts whose names contain "arabic";
- *  non-Arabic runs prefer fonts without that hint. */
+ *  each script run. Returns nullptr when only one font family is specified
+ *  (zero GLib allocations for the common single-font case). */
 static PangoAttrList* buildFallbackAttrs(const std::string& text,
                                           const std::vector<std::string>& families,
                                           PangoFontDescription* baseDesc) {
-  PangoAttrList* attrs = pango_attr_list_new();
-  if (families.size() <= 1) return attrs;
+  if (families.size() <= 1) return nullptr;
 
-  PangoContext* context = pango_font_map_create_context(pango_cairo_font_map_get_default());
+  PangoAttrList* attrs = pango_attr_list_new();
+  static PangoContext* context = pango_font_map_create_context(pango_cairo_font_map_get_default());
   GList* items = pango_itemize(context, text.c_str(), 0, (int)text.size(), attrs, nullptr);
 
   for (GList* l = items; l; l = l->next) {
@@ -208,7 +220,6 @@ static PangoAttrList* buildFallbackAttrs(const std::string& text,
   }
 
   g_list_free_full(items, reinterpret_cast<GDestroyNotify>(pango_item_free));
-  g_object_unref(context);
   return attrs;
 }
 
@@ -238,7 +249,7 @@ static void renderPangoText(cairo_t* cr,
   PangoAttrList* attrs = buildFallbackAttrs(text, families, desc);
   pango_layout_set_font_description(layout, desc);
   pango_layout_set_text(layout, text.c_str(), -1);
-  pango_layout_set_attributes(layout, attrs);
+  if (attrs) pango_layout_set_attributes(layout, attrs);
 
   PangoRectangle ink, logical;
   pango_layout_get_extents(layout, &ink, &logical);
@@ -262,7 +273,7 @@ static void renderPangoText(cairo_t* cr,
   cairo_move_to(cr, drawX, drawY);
   pango_cairo_show_layout(cr, layout);
 
-  pango_attr_list_unref(attrs);
+  if (attrs) pango_attr_list_unref(attrs);
   pango_font_description_free(desc);
   g_object_unref(layout);
 }
@@ -287,7 +298,7 @@ static PangoLayout* buildPangoLayout(cairo_t* cr,
   PangoAttrList* attrs = buildFallbackAttrs(text, families, desc);
   pango_layout_set_font_description(layout, desc);
   pango_layout_set_text(layout, text.c_str(), -1);
-  pango_layout_set_attributes(layout, attrs);
+  if (attrs) pango_layout_set_attributes(layout, attrs);
 
   *outDesc = desc;
   *outAttrs = attrs;
@@ -308,13 +319,9 @@ static cairo_surface_t* rasterizePangoText(double size,
                                             double& outInkH) {
   if (text.empty()) return nullptr;
 
-  // Use a temporary 1x1 surface just to have a cairo context for layout.
-  cairo_surface_t* tmp = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1);
-  cairo_t* tcr = cairo_create(tmp);
-
   PangoFontDescription* desc = nullptr;
   PangoAttrList* attrs = nullptr;
-  PangoLayout* layout = buildPangoLayout(tcr, family, text, size, bold, italic, &desc, &attrs);
+  PangoLayout* layout = buildPangoLayout(scratchCairo(), family, text, size, bold, italic, &desc, &attrs);
 
   PangoRectangle ink, logical;
   pango_layout_get_extents(layout, &ink, &logical);
@@ -338,11 +345,9 @@ static cairo_surface_t* rasterizePangoText(double size,
     cairo_surface_flush(surf);
   }
 
-  pango_attr_list_unref(attrs);
+  if (attrs) pango_attr_list_unref(attrs);
   pango_font_description_free(desc);
   g_object_unref(layout);
-  cairo_destroy(tcr);
-  cairo_surface_destroy(tmp);
 
   outPad = pad;
   return surf;
@@ -364,20 +369,16 @@ Napi::Value MeasureText(const Napi::CallbackInfo& info) {
     bool italic        = info[4].ToBoolean().Value();
 
     if (!text.empty() && size > 0) {
-      cairo_surface_t* tmp = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1);
-      cairo_t* tcr = cairo_create(tmp);
       PangoFontDescription* desc = nullptr;
       PangoAttrList* attrs = nullptr;
-      PangoLayout* layout = buildPangoLayout(tcr, family, text, size, bold, italic, &desc, &attrs);
+      PangoLayout* layout = buildPangoLayout(scratchCairo(), family, text, size, bold, italic, &desc, &attrs);
       PangoRectangle logical;
       pango_layout_get_extents(layout, nullptr, &logical);
       w = logical.width  / double(PANGO_SCALE);
       h = logical.height / double(PANGO_SCALE);
-      pango_attr_list_unref(attrs);
+      if (attrs) pango_attr_list_unref(attrs);
       pango_font_description_free(desc);
       g_object_unref(layout);
-      cairo_destroy(tcr);
-      cairo_surface_destroy(tmp);
     }
   }
 
@@ -416,7 +417,7 @@ CairoRenderer::~CairoRenderer() {
 
 // SVG bitmap cache (bounded LRU). Cap is generous — icons/glyphs number in the
 // low tens; changing-src SVGs evict the least-recently-used entry.
-static constexpr size_t kSvgCacheMax = 64;
+static constexpr size_t kSvgCacheMax = 128;
 
 cairo_surface_t* CairoRenderer::svgGet(const std::string& key) {
   auto it = svg_index_.find(key);
@@ -439,7 +440,7 @@ void CairoRenderer::svgPut(const std::string& key, cairo_surface_t* surf) {
 // Text bitmap cache. Strings/labels number in the low hundreds across layers;
 // the cap is generous and the LRU tail evicts stale entries (changing values
 // like the clock / cpu% churn through without unbounded growth).
-static constexpr size_t kTextCacheMax = 256;
+static constexpr size_t kTextCacheMax = 512;
 
 const CairoRenderer::TextEntry* CairoRenderer::textGet(const std::string& key) {
   auto it = text_index_.find(key);

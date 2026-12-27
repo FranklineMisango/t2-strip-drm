@@ -52,7 +52,6 @@ export const vscodeKeysFor = cfg('vscodeKeysFor');
 export const DOCK = cfg('DOCK');
 export const FN_LAYER = cfg('FN_LAYER');
 export const FN_KEYS = cfg('FN_KEYS');
-export const CUSTOM_LAYER = cfg('CUSTOM_LAYER');
 export const THEME = cfg('THEME');
 export const AMBIENT_STRIP = cfg('AMBIENT_STRIP');
 

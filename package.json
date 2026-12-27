@@ -21,8 +21,7 @@
   "scripts": {
     "build:native": "node-gyp configure build",
     "build:ts": "tsc && mkdir -p dist/src/dev && cp src/dev/preview-page.html dist/src/dev/preview-page.html",
-    "build": "npm run build:native && npm run build:ts",
-    "preview:window": "python3 preview-app/gtk_layer_app.py"
+    "build": "npm run build:native && npm run build:ts"
   },
   "dependencies": {
     "@react-spring/animated": "^10.1.1",

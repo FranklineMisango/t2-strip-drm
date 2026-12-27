@@ -27,6 +27,9 @@ type YogaNode = ReturnType<Yoga['Node']['create']>;
 
 let Y: Yoga | null = null;
 let yogaConfig: ReturnType<Yoga['Config']['create']> | null = null;
+let JUSTIFY_MAP: Record<string, number> = {};
+let ALIGN_MAP: Record<string, number> = {};
+let ALIGN_CONTENT_MAP: Record<string, number> = {};
 
 // TypeScript with module:CommonJS downlevels a plain `import()` into
 // `require()`, which throws ERR_REQUIRE_ASYNC_MODULE on yoga-layout (it's ESM
@@ -43,6 +46,28 @@ export async function loadYogaEngine(): Promise<void> {
     // rounding so both engines emit identical coordinates.
     yogaConfig = Y.Config.create();
     yogaConfig.setPointScaleFactor(0);
+    JUSTIFY_MAP = {
+      'flex-start':    Y.JUSTIFY_FLEX_START,
+      'flex-end':      Y.JUSTIFY_FLEX_END,
+      'center':        Y.JUSTIFY_CENTER,
+      'space-between': Y.JUSTIFY_SPACE_BETWEEN,
+      'space-around':  Y.JUSTIFY_SPACE_AROUND,
+      'space-evenly':  Y.JUSTIFY_SPACE_EVENLY,
+    };
+    ALIGN_MAP = {
+      'flex-start': Y.ALIGN_FLEX_START,
+      'flex-end':   Y.ALIGN_FLEX_END,
+      'center':     Y.ALIGN_CENTER,
+      'stretch':    Y.ALIGN_STRETCH,
+    };
+    ALIGN_CONTENT_MAP = {
+      'flex-start':    Y.ALIGN_FLEX_START,
+      'flex-end':      Y.ALIGN_FLEX_END,
+      'center':        Y.ALIGN_CENTER,
+      'stretch':       Y.ALIGN_STRETCH,
+      'space-between': Y.ALIGN_SPACE_BETWEEN,
+      'space-around':  Y.ALIGN_SPACE_AROUND,
+    };
   }
 }
 
@@ -87,31 +112,6 @@ function isAbsolute(node: SceneNode): boolean {
   return (node as BoxNode).x !== undefined || (node as BoxNode).y !== undefined;
 }
 
-const JUSTIFY = () => ({
-  'flex-start':    Y!.JUSTIFY_FLEX_START,
-  'flex-end':      Y!.JUSTIFY_FLEX_END,
-  'center':        Y!.JUSTIFY_CENTER,
-  'space-between': Y!.JUSTIFY_SPACE_BETWEEN,
-  'space-around':  Y!.JUSTIFY_SPACE_AROUND,
-  'space-evenly':  Y!.JUSTIFY_SPACE_EVENLY,
-} as const);
-
-const ALIGN = () => ({
-  'flex-start': Y!.ALIGN_FLEX_START,
-  'flex-end':   Y!.ALIGN_FLEX_END,
-  'center':     Y!.ALIGN_CENTER,
-  'stretch':    Y!.ALIGN_STRETCH,
-} as const);
-
-const ALIGN_CONTENT = () => ({
-  'flex-start':    Y!.ALIGN_FLEX_START,
-  'flex-end':      Y!.ALIGN_FLEX_END,
-  'center':        Y!.ALIGN_CENTER,
-  'stretch':       Y!.ALIGN_STRETCH,
-  'space-between': Y!.ALIGN_SPACE_BETWEEN,
-  'space-around':  Y!.ALIGN_SPACE_AROUND,
-} as const);
-
 /** Pairs a scene node with its yoga node so results can be read back. */
 interface Built {
   scene: SceneNode;
@@ -149,9 +149,9 @@ function applyCommonStyle(yn: YogaNode, node: SceneNode, stretch: StretchAxis): 
 
   // Container props — this renderer's defaults: row + stretch.
   yn.setFlexDirection(s.flexDirection === 'column' ? yoga.FLEX_DIRECTION_COLUMN : yoga.FLEX_DIRECTION_ROW);
-  yn.setJustifyContent(JUSTIFY()[s.justifyContent ?? 'flex-start']);
-  yn.setAlignItems(ALIGN()[s.alignItems ?? 'stretch']);
-  yn.setAlignContent(ALIGN_CONTENT()[s.alignContent ?? 'flex-start']);
+  yn.setJustifyContent(JUSTIFY_MAP[s.justifyContent ?? 'flex-start'] as any);
+  yn.setAlignItems(ALIGN_MAP[s.alignItems ?? 'stretch'] as any);
+  yn.setAlignContent(ALIGN_CONTENT_MAP[s.alignContent ?? 'flex-start'] as any);
   yn.setFlexWrap(s.flexWrap === 'wrap' ? yoga.WRAP_WRAP : yoga.WRAP_NO_WRAP);
   yn.setGap(yoga.GUTTER_COLUMN, s.columnGap ?? s.gap ?? 0);
   yn.setGap(yoga.GUTTER_ROW,    s.rowGap    ?? s.gap ?? 0);
@@ -165,7 +165,7 @@ function applyCommonStyle(yn: YogaNode, node: SceneNode, stretch: StretchAxis): 
   } else if (s.flex !== undefined && s.flexBasis === undefined) {
     yn.setFlexBasis(0); // `flex: N` shorthand
   }
-  if (s.alignSelf && s.alignSelf !== 'auto') yn.setAlignSelf(ALIGN()[s.alignSelf]);
+  if (s.alignSelf && s.alignSelf !== 'auto') yn.setAlignSelf(ALIGN_MAP[s.alignSelf] as any);
   if (s.aspectRatio !== undefined) yn.setAspectRatio(s.aspectRatio);
 
   if (isAbsolute(node)) {

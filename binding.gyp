@@ -3,7 +3,7 @@
     {
       "target_name": "drm_backend",
       "cflags_cc!": ["-fno-exceptions"],
-      "cflags_cc": ["-std=c++17", "-fexceptions", "-Wall", "-Wextra", "-Wno-unused-parameter"],
+      "cflags_cc": ["-std=c++17", "-O3", "-fexceptions", "-Wall", "-Wextra", "-Wno-unused-parameter"],
       "sources": [
         "native/src/binding.cpp",
         "native/src/drm.cpp",

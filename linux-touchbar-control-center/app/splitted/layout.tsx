@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Button, animated, motion, useSpringValue, KEY, Svg, easings } from 'react-drm';
 import { useAtom, useSetAtom } from 'jotai';
-import { IoChevronBack, IoVolumeHigh, IoSunny, IoPulse, IoApps, IoGrid } from 'react-icons/io5';
+import { IoChevronBack, IoVolumeHigh, IoSunny, IoPulse, IoApps } from 'react-icons/io5';
 import { MdVolumeUp, MdBrightness4, MdBrightness7, MdVolumeDown, MdMicOff, MdSearch, MdSkipPrevious, MdPlayArrow, MdSkipNext, MdVolumeOff, MdCancel } from 'react-icons/md';
 import { useActiveWindow } from '@/lib/hooks/useActiveWindow';
 import { useMediaPlayers } from '@/lib/hooks/useMediaPlayers';
@@ -12,7 +12,6 @@ import { audioTrackAnchorAtom, ANCHOR_TRACK_W } from '@/store/audioTrackAnchor';
 import type { LayerConfig, LayoutChildren } from '@/lib/routes/loadRoutes';
 import { DEFAULT_CHILD_NAME } from '@/lib/routes/loadRoutes';
 import { go, routerAt } from '@/lib/routes/router-registry';
-import { CUSTOM_LAYER } from '@/lib/utils/configLoader';
 import { SELECTED_THEME } from '@/lib/theme';
 import { keys } from '@/lib/services/keyInjector';
 import path, { relative } from 'path';
@@ -329,16 +328,6 @@ export default function SplittedLayout({ width, height, children, path }: {
         // change and drives the left panel (no manual go() here, which would
         // fire the fade twice).
         onClick: () => setIsMediaMprisListPinned(p => !p),
-      });
-    }
-    if (CUSTOM_LAYER.showButton) {
-      base.push({
-        key: 'customlayer',
-        icon: <IoGrid style={{ width: 26, height: 26 }} fill={SELECTED_THEME.primary} stroke="none" />,
-        width: 52,
-        color: SELECTED_THEME.surface,
-        activeColor: SELECTED_THEME.surfaceVariant,
-        onClick: () => go('custom-layer', 'slide-up'),
       });
     }
 

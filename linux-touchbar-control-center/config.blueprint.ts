@@ -19,8 +19,8 @@ export const DISPLAY = {
   offSecs:          60,   
   pixelShiftSecs:   300,  
   activeBrightness: 2,
-  flushFps:         30,
-  partialFlush:     true,
+  flushFps:         60,
+  partialFlush:     false,
 } as const;
 
 // ─── On-screen Esc key ───────────────────────────────────────────────────────
@@ -328,24 +328,6 @@ export const FN_KEYS = {
     { label: 'prt', key: KEY.PRINT },
     { label: 'del',    key: KEY.DELETE },
   ] as FnKeyExtra[],
-};
-
-// ─── Custom Layer ────────────────────────────────────────────────────────────
-
-export const CUSTOM_LAYER = {
-  // Show a Custom Layer button in the control center's right panel.
-  showButton: false,
-  // Keyboard gesture that toggles the custom-layer overlay — same shape as
-  // FN_LAYER / DOCK.shortcut:
-  //   'hold'       — momentary: the layer shows only while the key is held.
-  //   'toggle'     — long-press to show, long-press again to return.
-  //   'double-tap' — double-tap to show, double-tap again to return.
-  shortcut: {
-    key:      'rmeta' as KeyId,
-    mode:     'double-tap' as 'hold' | 'toggle' | 'double-tap',
-    longMs:   500,
-    doubleMs: 350,
-  },
 };
 
 // ─── Ambient Command Strip (stocks marquee, weather, calendar, mood, Alexa) ──

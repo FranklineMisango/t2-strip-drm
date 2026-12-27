@@ -1,10 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import { KeyboardReader, PreviewDisplay, createDisplay, renderHot, resolveKeyCode, startPreviewServer, TB_BACKLIGHT_NAMES, DISPLAY_BACKLIGHT_NAMES, TOUCHBAR_DRM_DRIVERS, TOUCHBAR_USB_VENDOR_ID, TOUCHBAR_USB_PRODUCT_ID, TOUCHBAR_USB_BRIDGE } from 'react-drm';
-import { DISPLAY, SCREENSHOT, SLEEP, ESC_KEY } from './lib/utils/configLoader';
+import { DISPLAY, SCREENSHOT, SLEEP } from './lib/utils/configLoader';
 import { attachTouchBar, ensureTouchBarAttached, watchSleep } from '@/lib/services/suspend';
 import { createLogger } from 'react-drm';
-import { startCustomLayer } from '@/lib/customLayer';
 
 const log = createLogger('react-drm');
 
@@ -42,16 +41,6 @@ async function main() {
     : new KeyboardReader();
   const display  = createDisplay(process.argv[2]);
 
-  // Custom Layer prototype: owns its own widget list + config-gui bridge,
-  // entirely separate from config.ts/config.blueprint.ts. Started
-  // unconditionally (not preview-only) since config-gui needs a live target
-  // to drag onto in normal operation, not just during dev preview.
-  // Layer width accounts for the EscKey on wide Touch Bars (same logic as
-  // app/layout.tsx's root layout).
-  const showEsc = display.width >= ESC_KEY.minWidth && ESC_KEY.onLayers === 'all';
-  const layerWidth = showEsc ? display.width - ESC_KEY.width - ESC_KEY.gap : display.width;
-  const customLayer = startCustomLayer(layerWidth, display.height);
-
   // Save what the touchbar currently shows as a PNG when all combo keys are
   // held. Fires once per press — re-arms only after a combo key is released.
   const screenshotCodes = SCREENSHOT.keys.map(resolveKeyCode);
@@ -73,17 +62,11 @@ async function main() {
     }
   });
 
-  const isT1 = process.env.REACT_DRM_USB_PRODUCT?.toLowerCase() === '8600';
   const flushFpsEnv = Number(process.env.REACT_DRM_FLUSH_FPS);
   const flushFps = Number.isFinite(flushFpsEnv) && flushFpsEnv > 0
     ? flushFpsEnv
-    : isT1 ? Math.min(DISPLAY.flushFps, 30) : DISPLAY.flushFps;
+    : DISPLAY.flushFps;
   const partialFlush = process.env.REACT_DRM_PARTIAL_FLUSH === undefined
-    // T1 does NOT opt into partial band blits implicitly: on the 2170×60 panel
-    // a band flush left stale pixels behind after a dock reorder (icons doubled
-    // / gaps when moving an icon from the middle to the end — verified A/B with
-    // REACT_DRM_PARTIAL_FLUSH=0 on 2026-11-10). Full-frame blits at the 30 fps
-    // cap are cheap on this size; T2 still honors DISPLAY.partialFlush.
     ? DISPLAY.partialFlush
     : process.env.REACT_DRM_PARTIAL_FLUSH !== '0';
 
@@ -120,7 +103,6 @@ async function main() {
   }
 
   function shutdown() {
-    try { customLayer.stop(); } catch {}
     try { result.unmount(); } catch {}
     process.kill(process.pid, 'SIGKILL');
   }

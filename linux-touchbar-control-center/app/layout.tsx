@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Box, easings, motion } from 'react-drm';
-import { ESC_KEY, DOCK, FN_LAYER, CUSTOM_LAYER, THEME } from '@/lib/utils/configLoader';
+import { ESC_KEY, DOCK, FN_LAYER, THEME } from '@/lib/utils/configLoader';
 import { EscKey } from '@/components/EscKey';
 import { SafeArea } from '@/components/SafeArea';
 import { BootScreen } from '@/components/BootScreen';
@@ -18,7 +18,7 @@ import { go } from '@/lib/routes/router-registry';
 // Overlays toggled by a global hardware shortcut, not by navigating there —
 // listed once so each binding's home fallback (below) knows not to flip
 // straight into the other one.
-const OVERLAYS = ['dock', 'fnkeys', 'custom-layer'];
+const OVERLAYS = ['dock', 'fnkeys'];
 export default function RootLayout({ width, height, children, current }: {
   width:    number;
   height:   number;
@@ -32,10 +32,6 @@ export default function RootLayout({ width, height, children, current }: {
   });
   useLayerToggle('fn', 'fnkeys', {
     mode: FN_LAYER.mode, longMs: FN_LAYER.longMs, doubleMs: FN_LAYER.doubleMs,
-    home: 'splitted', overlays: OVERLAYS,
-  });
-  useLayerToggle(CUSTOM_LAYER.shortcut.key, 'custom-layer', {
-    mode: CUSTOM_LAYER.shortcut.mode, longMs: CUSTOM_LAYER.shortcut.longMs, doubleMs: CUSTOM_LAYER.shortcut.doubleMs,
     home: 'splitted', overlays: OVERLAYS,
   });
   const { booted, opacity } = useBootSequence();

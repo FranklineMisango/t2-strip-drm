@@ -181,6 +181,21 @@ function cmdEq(a: DrawCommand, b: DrawCommand): boolean {
 }
 
 
+/**
+ * Zero-allocation frame equality check for blit deduplication.
+ * Short-circuits on the first differing command and always returns false when
+ * a frame contains animated images (draw_image) or live transforms.
+ */
+export function framesEqual(prev: DrawCommand[] | null, next: DrawCommand[]): boolean {
+  if (!prev || prev.length !== next.length) return false;
+  for (let i = 0; i < next.length; i++) {
+    const c = next[i];
+    if (c.cmd === 'draw_image' || c.cmd === 'transform_push') return false;
+    if (!cmdEq(prev[i], c)) return false;
+  }
+  return true;
+}
+
 export function damageRects(prev: DrawCommand[] | null, next: DrawCommand[]): Rect[] | null {
   if (!prev || prev.length !== next.length) return null;
   // A rotated subtree's child commands are emitted in pre-rotation coordinates,

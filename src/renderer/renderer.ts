@@ -5,7 +5,7 @@ import React from 'react';
 import { reconciler } from './reconciler';
 import { setRepaint } from './invalidate';
 import { setAnimationFrameRate } from '../spring';
-import { serializeScene, frameSignature, damageRects, toBinaryBuffer } from '../scene/serialize';
+import { serializeScene, framesEqual, damageRects, toBinaryBuffer } from '../scene/serialize';
 import type { DrawCommand } from '../scene/serialize';
 import { computeLayoutYoga, loadYogaEngine, yogaReady } from '../scene/layout-yoga';
 import { resolveInheritance } from '../scene/inherit';
@@ -646,10 +646,10 @@ export function render(
   let offTimer:  ReturnType<typeof setTimeout> | null = null;
   let lastTimerArmAt = 0;
 
-  // Blit deduplication: skip display.render() when the frame is byte-identical
-  // to what's already on screen (same commands + same pixel-shift). Makes idle
-  // output free at the DRM level — cava silence, resting springs, no-op commits.
-  let lastSig: string | null = '\0'; // sentinel: never matches a real frame
+  // Blit deduplication: skip display.render() when the frame is identical
+  // to what's already on screen (same commands + same pixel-shift). Uses
+  // zero-allocation structural comparison instead of string hashing.
+  let lastRenderedCmds: DrawCommand[] | null = null;
   let lastShiftX = NaN;
   let lastShiftY = NaN;
 
@@ -785,12 +785,11 @@ export function render(
   function renderCurrent(force = false): void {
     if (suspended) return;       // DRM fd is closed during system sleep
     if (state === 'off') return; // screen stays on the black frame already rendered
-    const sig = frameSignature(lastCmds);
-    if (!force && sig !== null && sig === lastSig
-        && shiftX === lastShiftX && shiftY === lastShiftY) {
+    if (!force && shiftX === lastShiftX && shiftY === lastShiftY
+        && framesEqual(lastRenderedCmds, lastCmds)) {
       return; // identical frame already on screen — skip the blit
     }
-    lastSig = sig;
+    lastRenderedCmds = lastCmds;
     lastShiftX = shiftX;
     lastShiftY = shiftY;
 
